@@ -28538,6 +28538,12 @@
             },
             "type": "array"
           },
+          "id": {
+            "description": "The identifier of the budget to update, as an alternative to `data.id`.\nOmit both identifiers to create a new budget.\nOnly used in requests; the response returns the identifier in `data.id`.\nIf both are provided, `data.attributes.id` takes precedence.",
+            "example": "00000000-0a0a-0a0a-aaa0-00000000000a",
+            "type": "string",
+            "writeOnly": true
+          },
           "metrics_query": {
             "description": "The cost query used to track against the budget.",
             "example": "aws.cost.amortized{service:ec2} by {service}",
@@ -60660,6 +60666,11 @@
             "example": "APM faulty deployment detection",
             "type": "string"
           },
+          "primary_tag": {
+            "description": "Primary tag used to scope the rule evaluation. Omitted when unset.",
+            "example": "region:us-east-1",
+            "type": "string"
+          },
           "reason": {
             "description": "Reason for the rule result.",
             "example": "A faulty resource was detected.",
@@ -60835,6 +60846,26 @@
         ],
         "type": "object"
       },
+      "DeploymentGateRuleFailureEvidence": {
+        "description": "Supporting evidence item for a deployment gate rule failure.",
+        "properties": {
+          "category": {
+            "description": "Category of the finding, such as `error_rate`.",
+            "example": "error_rate",
+            "type": "string"
+          },
+          "finding": {
+            "description": "Human-readable explanation of what the analysis found.",
+            "example": "Error rate increased from 0.1% to 4.2% after deployment.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "finding"
+        ],
+        "type": "object"
+      },
       "DeploymentGateRuleFailureMonitor": {
         "description": "Failed monitor reference.",
         "properties": {
@@ -60884,6 +60915,18 @@
       "DeploymentGateRuleFailures": {
         "description": "Rule failure details.",
         "properties": {
+          "evidence": {
+            "description": "Supporting evidence items for a Bits Deployment Analysis rule failure.",
+            "items": {
+              "$ref": "#/components/schemas/DeploymentGateRuleFailureEvidence"
+            },
+            "type": "array"
+          },
+          "evidence_truncated": {
+            "description": "Whether `evidence` or `relevant_signals` were truncated to stay within response size limits.",
+            "example": false,
+            "type": "boolean"
+          },
           "faulty_apm_resources": {
             "description": "Names of faulty APM resources.",
             "example": [
@@ -60903,6 +60946,16 @@
           "narratives": {
             "items": {
               "$ref": "#/components/schemas/DeploymentGateRuleFailureNarrative"
+            },
+            "type": "array"
+          },
+          "relevant_signals": {
+            "description": "Summaries of the signals that Bits Deployment Analysis found relevant to the rule evaluation.",
+            "example": [
+              "High 5xx error rate on POST /checkout"
+            ],
+            "items": {
+              "type": "string"
             },
             "type": "array"
           }
@@ -61379,6 +61432,13 @@
             "example": false,
             "type": "boolean"
           },
+          "evidence": {
+            "description": "Supporting evidence items for a Bits Deployment Analysis rule failure.",
+            "items": {
+              "$ref": "#/components/schemas/DeploymentGateRuleFailureEvidence"
+            },
+            "type": "array"
+          },
           "name": {
             "description": "The name of the rule.",
             "example": "Check service monitors",
@@ -61388,6 +61448,16 @@
             "description": "The reason for the rule result, if applicable.",
             "example": "One or more monitors in ALERT state",
             "type": "string"
+          },
+          "relevant_signals": {
+            "description": "Summaries of the signals that Bits Deployment Analysis found relevant to the rule evaluation.",
+            "example": [
+              "High 5xx error rate on POST /checkout"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "status": {
             "$ref": "#/components/schemas/DeploymentGatesEvaluationResultResponseAttributesGateStatus"
@@ -312947,7 +313017,7 @@
     },
     "/api/v2/logs": {
       "post": {
-        "description": "Send your logs to your Datadog platform over HTTP. Limits per HTTP request are:\n\n- Maximum content size per payload (uncompressed): 5MB\n- Maximum size for a single log: 1MB\n- Maximum array size if sending multiple logs in an array: 1000 entries\n\nAny log exceeding 1MB is accepted and truncated by Datadog:\n- For a single log request, the API truncates the log at 1MB and returns a 2xx.\n- For a multi-logs request, the API processes all logs, truncates only logs larger than 1MB, and returns a 2xx.\n\nDatadog recommends sending your logs compressed.\nAdd the `Content-Encoding: gzip` header to the request when sending compressed logs.\nLog events can be submitted with a timestamp that is up to 18 hours in the past.\n\nThe status codes answered by the HTTP API are:\n- 202: Accepted: the request has been accepted for processing\n- 400: Bad request (likely an issue in the payload formatting)\n- 401: Unauthorized (likely a missing API Key)\n- 403: Permission issue (likely using an invalid API Key)\n- 408: Request Timeout, request should be retried after some time\n- 413: Payload too large (batch is above 5MB uncompressed)\n- 429: Too Many Requests, request should be retried after some time\n- 500: Internal Server Error, the server encountered an unexpected condition that prevented it from fulfilling the request, request should be retried after some time\n- 503: Service Unavailable, the server is not ready to handle the request probably because it is overloaded, request should be retried after some time",
+        "description": "Send your logs to your Datadog platform over HTTP. Limits per HTTP request are:\n\n- Maximum content size per payload (uncompressed): 5MB\n- Maximum size for a single log: 1MB\n- Maximum array size if sending multiple logs in an array: 1000 entries\n\nThe API accepts a log larger than 1MB and returns a 2xx status code, but Datadog can truncate or drop the log:\n- Datadog truncates the log at 1MB.\n- If the log is still too large after processing, Datadog drops it. Datadog doesn't keep any part of a dropped log.\n\nA 2xx response means that Datadog accepted the request for processing. It doesn't mean that Datadog stored all the logs in the request.\nFor a multi-logs request, Datadog processes each log separately and truncates or drops only the logs that are too large.\n\nFor optimal performance, Datadog recommends that an individual log be no greater than 25KB.\nSee [Custom log forwarding](https://docs.datadoghq.com/logs/log_collection/?tab=http#custom-log-forwarding).\n\nDatadog recommends sending your logs compressed.\nAdd the `Content-Encoding: gzip` header to the request when sending compressed logs.\nLog events can be submitted with a timestamp that is up to 18 hours in the past.\n\nThe status codes answered by the HTTP API are:\n- 202: Accepted: the request has been accepted for processing\n- 400: Bad request (likely an issue in the payload formatting)\n- 401: Unauthorized (likely a missing API Key)\n- 403: Permission issue (likely using an invalid API Key)\n- 408: Request Timeout, request should be retried after some time\n- 413: Payload too large (batch is above 5MB uncompressed)\n- 429: Too Many Requests, request should be retried after some time\n- 500: Internal Server Error, the server encountered an unexpected condition that prevented it from fulfilling the request, request should be retried after some time\n- 503: Service Unavailable, the server is not ready to handle the request probably because it is overloaded, request should be retried after some time",
         "operationId": "SubmitLog",
         "parameters": [
           {
