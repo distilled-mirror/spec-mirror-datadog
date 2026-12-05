@@ -12544,7 +12544,7 @@
       },
       "MonitorDraftStatus": {
         "default": "published",
-        "description": "Indicates whether the monitor is in a draft or published state.\n\n`draft`: The monitor appears as Draft and does not send notifications.\n`published`: The monitor is active and evaluates conditions and notify as configured.\n\nThis field is in preview. The draft value is only available to customers with the feature enabled.",
+        "description": "Indicates whether the monitor is in a draft or published state.\n\n`draft`: The monitor appears as Draft and does not send notifications.\n`published`: The monitor is active and evaluates conditions and notify as configured.",
         "enum": [
           "draft",
           "published"
@@ -13913,7 +13913,7 @@
             "type": "integer"
           },
           "variables": {
-            "description": "List of requests that can be used in the monitor query. **This feature is currently in beta.**",
+            "description": "List of requests that can be used in the monitor query.",
             "items": {
               "$ref": "#/components/schemas/MonitorFormulaAndFunctionQueryDefinition"
             },
@@ -13945,7 +13945,7 @@
         "type": "object"
       },
       "MonitorOptionsCustomSchedule": {
-        "description": "Configuration options for the custom schedule. **This feature is in private beta.**",
+        "description": "Configuration options for the custom schedule.",
         "properties": {
           "recurrences": {
             "description": "Array of custom schedule recurrences.",
@@ -49608,7 +49608,7 @@
         "operationId": "UpdateLogsPipeline",
         "parameters": [
           {
-            "description": "ID of the pipeline to delete.",
+            "description": "ID of the pipeline to update.",
             "in": "path",
             "name": "pipeline_id",
             "required": true,

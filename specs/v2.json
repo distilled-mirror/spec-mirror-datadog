@@ -3034,6 +3034,29 @@
           "type": "string"
         }
       },
+      "SecurityIaCCustomRuleIDParameter": {
+        "description": "The ID of the IaC custom rule, for example `custom-terraform-aws-s3-bucket-without-encryption`.",
+        "example": "custom-terraform-aws-s3-bucket-without-encryption",
+        "in": "path",
+        "name": "rule_id",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "SecurityIaCCustomRulesPageNumberParameter": {
+        "description": "The page to return, starting at `0`.",
+        "in": "query",
+        "name": "page[number]",
+        "required": false,
+        "schema": {
+          "default": 0,
+          "example": 0,
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
       "SecurityMonitoringBatchMigrationID": {
         "description": "The UUID of the batch migration.",
         "in": "path",
@@ -177893,6 +177916,969 @@
           "TIMEOUT"
         ]
       },
+      "SecurityIaCCustomRuleAttributes": {
+        "description": "The attributes of an IaC custom rule, from its current revision.",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleCategory"
+          },
+          "created_at": {
+            "description": "The creation time of the rule, in milliseconds since the Unix epoch, in UTC.",
+            "example": 1793271987422,
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_by_id": {
+            "description": "The UUID (universally unique identifier) of the user who created the rule.",
+            "example": "00000000-0000-0000-0000-000000001234",
+            "type": "string"
+          },
+          "cwe_id": {
+            "description": "The CWE (Common Weakness Enumeration) ID of the weakness that the rule detects, in the `CWE-<number>` format.\n`null` when the rule has no CWE ID.",
+            "example": "CWE-311",
+            "nullable": true,
+            "type": "string"
+          },
+          "description": {
+            "description": "What the rule detects and why it matters, at most 10,000 bytes in UTF-8.\nSearch it with `filter[query]`.",
+            "example": "S3 buckets must encrypt data at rest.",
+            "type": "string"
+          },
+          "is_published": {
+            "description": "`true` when scans run the rule.\n`false` when the rule is a draft, which scans skip.\nFilter with `filter[is_published]=true`.",
+            "example": false,
+            "type": "boolean"
+          },
+          "modified_at": {
+            "description": "The creation time of the current revision, in milliseconds since the Unix epoch, in UTC.",
+            "example": 1793271987422,
+            "format": "int64",
+            "type": "integer"
+          },
+          "modified_by_id": {
+            "description": "The UUID of the user who stored the current revision.",
+            "example": "00000000-0000-0000-0000-000000001234",
+            "type": "string"
+          },
+          "name": {
+            "description": "The display name of the rule, between 1 and 60 bytes in UTF-8.\nSearch it with `filter[query]`.",
+            "example": "S3 bucket without encryption",
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleStoredPlatform"
+          },
+          "provider": {
+            "description": "The cloud or service provider that the rule targets, in lowercase, for example `aws`.\n`null` when the rule has no provider.\nFilter with `filter[provider]=aws`.",
+            "example": "aws",
+            "nullable": true,
+            "type": "string"
+          },
+          "rego_query": {
+            "description": "The Rego source of the rule, in plain text.",
+            "example": "package datadog\n\nDatadogPolicy contains result if {\n\tsome i, doc in input.document\n\tsome type, resources in doc.resource\n\tsome name, resource in resources\n\ttype == \"aws_s3_bucket\"\n\tnot resource.server_side_encryption_configuration\n\tresult := {\n\t\t\"documentId\": doc.id,\n\t\t\"resourceType\": type,\n\t\t\"resourceName\": name,\n\t\t\"searchKey\": sprintf(\"resource.%s.%s\", [type, name]),\n\t}\n}",
+            "type": "string"
+          },
+          "sample_file": {
+            "description": "An example IaC file, in plain text, that contains the misconfiguration that the rule detects.\n`null` when the rule has no sample file.",
+            "example": "resource \"aws_s3_bucket\" \"my_bucket\" {\n  bucket = \"my-bucket\"\n}",
+            "nullable": true,
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleSeverity"
+          },
+          "version": {
+            "description": "The number of the current revision, starting at `1`.",
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "platform",
+          "provider",
+          "severity",
+          "category",
+          "cwe_id",
+          "rego_query",
+          "sample_file",
+          "is_published",
+          "version",
+          "created_at",
+          "created_by_id",
+          "modified_at",
+          "modified_by_id"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleCategory": {
+        "description": "The category of the misconfiguration that the rule detects.\n- `access_control`: Access to resources.\n- `availability`: Resilience and uptime of resources.\n- `backup`: Backups, snapshots, and versioning.\n- `best_practices`: General configuration practices.\n- `bill_of_materials`: Inventory of the components that the configuration declares.\n- `build_process`: Build and image instructions.\n- `encryption`: Encryption of data at rest and in transit.\n- `insecure_configurations`: Settings that weaken security.\n- `insecure_defaults`: Default values that weaken security.\n- `least_privilege`: Permissions broader than the resource needs.\n- `networking_and_firewall`: Network exposure and firewall rules.\n- `observability`: Logging, monitoring, and auditing.\n- `resource_management`: Resource limits and quotas.\n- `secret_management`: Secrets and credentials in the configuration.\n- `structure_and_semantics`: Syntax and structure of the configuration.\n- `supply_chain`: Origin and integrity of dependencies and images.",
+        "enum": [
+          "access_control",
+          "availability",
+          "backup",
+          "best_practices",
+          "bill_of_materials",
+          "build_process",
+          "encryption",
+          "insecure_configurations",
+          "insecure_defaults",
+          "least_privilege",
+          "networking_and_firewall",
+          "observability",
+          "resource_management",
+          "secret_management",
+          "structure_and_semantics",
+          "supply_chain"
+        ],
+        "example": "encryption",
+        "type": "string",
+        "x-enum-varnames": [
+          "ACCESS_CONTROL",
+          "AVAILABILITY",
+          "BACKUP",
+          "BEST_PRACTICES",
+          "BILL_OF_MATERIALS",
+          "BUILD_PROCESS",
+          "ENCRYPTION",
+          "INSECURE_CONFIGURATIONS",
+          "INSECURE_DEFAULTS",
+          "LEAST_PRIVILEGE",
+          "NETWORKING_AND_FIREWALL",
+          "OBSERVABILITY",
+          "RESOURCE_MANAGEMENT",
+          "SECRET_MANAGEMENT",
+          "STRUCTURE_AND_SEMANTICS",
+          "SUPPLY_CHAIN"
+        ]
+      },
+      "SecurityIaCCustomRuleCreateAttributes": {
+        "description": "The attributes of the IaC custom rule to create.",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleCategory"
+          },
+          "cwe_id": {
+            "description": "The CWE (Common Weakness Enumeration) ID of the weakness that the rule detects, in the `CWE-<number>` format.",
+            "example": "CWE-311",
+            "pattern": "^CWE-[0-9]+$",
+            "type": "string"
+          },
+          "description": {
+            "description": "What the rule detects and why it matters, at most 10,000 bytes in UTF-8. Defaults to an empty string.",
+            "example": "S3 buckets must encrypt data at rest.",
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "name": {
+            "description": "The display name of the rule, between 1 and 60 bytes in UTF-8.",
+            "example": "S3 bucket without encryption",
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRulePlatform"
+          },
+          "provider": {
+            "description": "The cloud or service provider that the rule targets, at most 64 bytes in UTF-8, for example `aws`. The API stores it in lowercase.",
+            "example": "aws",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "rego_query": {
+            "description": "The Rego source of the rule, in plain text, at most 75,000 bytes in UTF-8.\nThe rule runs only if it declares `package datadog`.\nCheck it with `POST /api/v2/security/code_security/iac_custom_rules/validate` first.",
+            "example": "package datadog\n\nDatadogPolicy contains result if {\n\tsome i, doc in input.document\n\tsome type, resources in doc.resource\n\tsome name, resource in resources\n\ttype == \"aws_s3_bucket\"\n\tnot resource.server_side_encryption_configuration\n\tresult := {\n\t\t\"documentId\": doc.id,\n\t\t\"resourceType\": type,\n\t\t\"resourceName\": name,\n\t\t\"searchKey\": sprintf(\"resource.%s.%s\", [type, name]),\n\t}\n}",
+            "maxLength": 75000,
+            "type": "string"
+          },
+          "sample_file": {
+            "description": "An example IaC file, in plain text, that contains the misconfiguration that the rule detects, at most 75,000 bytes in UTF-8.",
+            "example": "resource \"aws_s3_bucket\" \"my_bucket\" {\n  bucket = \"my-bucket\"\n}",
+            "maxLength": 75000,
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleSeverity"
+          }
+        },
+        "required": [
+          "name",
+          "platform",
+          "severity",
+          "category",
+          "rego_query"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleCreateData": {
+        "description": "The IaC custom rule to create.",
+        "properties": {
+          "attributes": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleCreateAttributes"
+          },
+          "id": {
+            "description": "The ID of the rule: `custom-` followed by lowercase letters, digits, and single hyphens,\nat most 128 characters.\nWhen you omit it, the API builds `custom-{platform}-{provider}-{name}` from the attributes.",
+            "example": "custom-terraform-aws-s3-bucket-without-encryption",
+            "maxLength": 128,
+            "pattern": "^custom-[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleType"
+          }
+        },
+        "required": [
+          "type",
+          "attributes"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleCreateRequest": {
+        "description": "The request to create an IaC custom rule.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleCreateData"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleData": {
+        "description": "An IaC custom rule and its current revision.",
+        "properties": {
+          "attributes": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleAttributes"
+          },
+          "id": {
+            "description": "The ID of the rule, for example `custom-terraform-aws-s3-bucket-without-encryption`.",
+            "example": "custom-terraform-aws-s3-bucket-without-encryption",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleType"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "attributes"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleDataList": {
+        "description": "A list of IaC custom rules.",
+        "items": {
+          "$ref": "#/components/schemas/SecurityIaCCustomRuleData"
+        },
+        "type": "array"
+      },
+      "SecurityIaCCustomRulePlatform": {
+        "description": "The IaC (Infrastructure as Code) platform of the files that the rule scans.\n- `ansible`: Ansible playbooks.\n- `cicd`: GitHub Actions workflows.\n- `cloudformation`: AWS CloudFormation templates.\n- `docker_compose`: Docker Compose files.\n- `dockerfile`: Dockerfiles.\n- `kubernetes`: Kubernetes manifests.\n- `terraform`: Terraform configuration files.\n\nList operations filter on it with `filter[platform]=terraform`.",
+        "enum": [
+          "ansible",
+          "cicd",
+          "cloudformation",
+          "docker_compose",
+          "dockerfile",
+          "kubernetes",
+          "terraform"
+        ],
+        "example": "terraform",
+        "type": "string",
+        "x-enum-varnames": [
+          "ANSIBLE",
+          "CICD",
+          "CLOUDFORMATION",
+          "DOCKER_COMPOSE",
+          "DOCKERFILE",
+          "KUBERNETES",
+          "TERRAFORM"
+        ]
+      },
+      "SecurityIaCCustomRulePublishAttributes": {
+        "description": "The publication state to set.",
+        "properties": {
+          "is_published": {
+            "description": "`true` to publish the rule, so that scans run it.\n`false` to unpublish it, so that scans skip it.",
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_published"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRulePublishData": {
+        "description": "The publication state of the IaC custom rule.",
+        "properties": {
+          "attributes": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRulePublishAttributes"
+          },
+          "id": {
+            "description": "The ID of the rule. It must match the `rule_id` path parameter.",
+            "example": "custom-terraform-aws-s3-bucket-without-encryption",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleType"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "attributes"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRulePublishRequest": {
+        "description": "The request to publish or unpublish an IaC custom rule.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRulePublishData"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleResponse": {
+        "description": "An IaC custom rule.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleData"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleRevisionAttributes": {
+        "description": "The attributes of one revision of an IaC custom rule.",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleCategory"
+          },
+          "created_at": {
+            "description": "The creation time of the revision, in milliseconds since the Unix epoch, in UTC.",
+            "example": 1793271987422,
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_by_id": {
+            "description": "The UUID (universally unique identifier) of the user who stored the revision.",
+            "example": "00000000-0000-0000-0000-000000001234",
+            "type": "string"
+          },
+          "cwe_id": {
+            "description": "The CWE (Common Weakness Enumeration) ID of the weakness that the rule detects, in the `CWE-<number>` format.\n`null` when the revision has no CWE ID.",
+            "example": "CWE-311",
+            "nullable": true,
+            "type": "string"
+          },
+          "description": {
+            "description": "What the rule detects and why it matters.",
+            "example": "S3 buckets must encrypt data at rest.",
+            "type": "string"
+          },
+          "is_published": {
+            "description": "`true` when this revision published the rule, so that scans ran it.\n`false` when this revision kept the rule as a draft.",
+            "example": false,
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The display name of the rule.",
+            "example": "S3 bucket without encryption",
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleStoredPlatform"
+          },
+          "provider": {
+            "description": "The cloud or service provider that the rule targets, in lowercase.\n`null` when the revision has no provider.",
+            "example": "aws",
+            "nullable": true,
+            "type": "string"
+          },
+          "rego_query": {
+            "description": "The Rego source of the rule, in plain text.",
+            "example": "package datadog\n\nDatadogPolicy contains result if {\n\tsome i, doc in input.document\n\tsome type, resources in doc.resource\n\tsome name, resource in resources\n\ttype == \"aws_s3_bucket\"\n\tnot resource.server_side_encryption_configuration\n\tresult := {\n\t\t\"documentId\": doc.id,\n\t\t\"resourceType\": type,\n\t\t\"resourceName\": name,\n\t\t\"searchKey\": sprintf(\"resource.%s.%s\", [type, name]),\n\t}\n}",
+            "type": "string"
+          },
+          "rule_id": {
+            "description": "The ID of the rule that the revision belongs to.",
+            "example": "custom-terraform-aws-s3-bucket-without-encryption",
+            "type": "string"
+          },
+          "sample_file": {
+            "description": "An example IaC file, in plain text, that contains the misconfiguration that the rule detects.\n`null` when the revision has no sample file.",
+            "example": "resource \"aws_s3_bucket\" \"my_bucket\" {\n  bucket = \"my-bucket\"\n}",
+            "nullable": true,
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleSeverity"
+          },
+          "version": {
+            "description": "The number of the revision, starting at `1`.",
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rule_id",
+          "version",
+          "name",
+          "description",
+          "platform",
+          "provider",
+          "severity",
+          "category",
+          "cwe_id",
+          "rego_query",
+          "sample_file",
+          "is_published",
+          "created_at",
+          "created_by_id"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleRevisionData": {
+        "description": "One revision of an IaC custom rule.",
+        "properties": {
+          "attributes": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleRevisionAttributes"
+          },
+          "id": {
+            "description": "The ID of the revision.",
+            "example": "1",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleRevisionType"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "attributes"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleRevisionDataList": {
+        "description": "A list of revisions of an IaC custom rule, newest first.",
+        "items": {
+          "$ref": "#/components/schemas/SecurityIaCCustomRuleRevisionData"
+        },
+        "type": "array"
+      },
+      "SecurityIaCCustomRuleRevisionType": {
+        "default": "iac_custom_rule_revisions",
+        "description": "The type of the resource. The value is always `iac_custom_rule_revisions`.",
+        "enum": [
+          "iac_custom_rule_revisions"
+        ],
+        "example": "iac_custom_rule_revisions",
+        "type": "string",
+        "x-enum-varnames": [
+          "IAC_CUSTOM_RULE_REVISIONS"
+        ]
+      },
+      "SecurityIaCCustomRuleRevisionsResponse": {
+        "description": "A page of revisions of an IaC custom rule.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleRevisionDataList"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleRevisionsResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleRevisionsResponseMeta": {
+        "description": "Information about the list of revisions.",
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleRevisionsResponseMetaPage"
+          }
+        },
+        "required": [
+          "page"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleRevisionsResponseMetaPage": {
+        "description": "Pagination information.",
+        "properties": {
+          "total_filtered_count": {
+            "description": "The number of revisions of the rule, across all pages.",
+            "example": 2,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_filtered_count"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleSeverity": {
+        "description": "The severity of the findings that the rule reports.\n- `critical`: The highest severity.\n- `high`: The second highest severity.\n- `medium`: The middle severity.\n- `low`: The second lowest severity.\n- `info`: The lowest severity, for informational findings.",
+        "enum": [
+          "critical",
+          "high",
+          "medium",
+          "low",
+          "info"
+        ],
+        "example": "high",
+        "type": "string",
+        "x-enum-varnames": [
+          "CRITICAL",
+          "HIGH",
+          "MEDIUM",
+          "LOW",
+          "INFO"
+        ]
+      },
+      "SecurityIaCCustomRuleStoredPlatform": {
+        "description": "The IaC (Infrastructure as Code) platform of the files that the rule scans, as stored.\nRules created outside this API can have a platform that custom rules don't support.\nScans don't run these rules, and create, update, and validate requests don't accept that platform.\n- `ansible`: Ansible playbooks.\n- `azure_resource_manager`: Azure Resource Manager templates. Custom rules don't support it.\n- `buildah`: Buildah files. Custom rules don't support it.\n- `cicd`: GitHub Actions workflows.\n- `cloudformation`: AWS CloudFormation templates.\n- `common`: Rules that aren't specific to one platform. Custom rules don't support it.\n- `crossplane`: Crossplane manifests. Custom rules don't support it.\n- `docker_compose`: Docker Compose files.\n- `dockerfile`: Dockerfiles.\n- `google_deployment_manager`: Google Cloud Deployment Manager templates. Custom rules don't support it.\n- `grpc`: gRPC Protocol Buffers definitions. Custom rules don't support it.\n- `knative`: Knative manifests. Custom rules don't support it.\n- `kubernetes`: Kubernetes manifests.\n- `openapi`: OpenAPI definitions. Custom rules don't support it.\n- `pulumi`: Pulumi programs. Custom rules don't support it.\n- `serverless_fw`: Serverless Framework files. Custom rules don't support it.\n- `terraform`: Terraform configuration files.",
+        "enum": [
+          "ansible",
+          "azure_resource_manager",
+          "buildah",
+          "cicd",
+          "cloudformation",
+          "common",
+          "crossplane",
+          "docker_compose",
+          "dockerfile",
+          "google_deployment_manager",
+          "grpc",
+          "knative",
+          "kubernetes",
+          "openapi",
+          "pulumi",
+          "serverless_fw",
+          "terraform"
+        ],
+        "example": "terraform",
+        "type": "string",
+        "x-enum-varnames": [
+          "ANSIBLE",
+          "AZURE_RESOURCE_MANAGER",
+          "BUILDAH",
+          "CICD",
+          "CLOUDFORMATION",
+          "COMMON",
+          "CROSSPLANE",
+          "DOCKER_COMPOSE",
+          "DOCKERFILE",
+          "GOOGLE_DEPLOYMENT_MANAGER",
+          "GRPC",
+          "KNATIVE",
+          "KUBERNETES",
+          "OPENAPI",
+          "PULUMI",
+          "SERVERLESS_FW",
+          "TERRAFORM"
+        ]
+      },
+      "SecurityIaCCustomRuleType": {
+        "default": "iac_custom_rules",
+        "description": "The type of the resource. The value is always `iac_custom_rules`.",
+        "enum": [
+          "iac_custom_rules"
+        ],
+        "example": "iac_custom_rules",
+        "type": "string",
+        "x-enum-varnames": [
+          "IAC_CUSTOM_RULES"
+        ]
+      },
+      "SecurityIaCCustomRuleUpdateAttributes": {
+        "description": "The attributes to change.\nOmitted attributes keep their current values.",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleCategory"
+          },
+          "cwe_id": {
+            "description": "The CWE (Common Weakness Enumeration) ID of the weakness that the rule detects, in the `CWE-<number>` format. An empty string removes it.",
+            "example": "CWE-311",
+            "pattern": "^(CWE-[0-9]+)?$",
+            "type": "string"
+          },
+          "description": {
+            "description": "What the rule detects and why it matters, at most 10,000 bytes in UTF-8.",
+            "example": "S3 buckets must encrypt data at rest.",
+            "maxLength": 10000,
+            "type": "string"
+          },
+          "is_published": {
+            "description": "`true` to publish the rule, so that scans run it.\n`false` to unpublish it, so that scans skip it.",
+            "example": true,
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The display name of the rule, between 1 and 60 bytes in UTF-8.",
+            "example": "S3 bucket without encryption",
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRulePlatform"
+          },
+          "provider": {
+            "description": "The cloud or service provider that the rule targets, at most 64 bytes in UTF-8, for example `aws`. An empty string removes it.",
+            "example": "aws",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "rego_query": {
+            "description": "The Rego source of the rule, in plain text, at most 75,000 bytes in UTF-8.",
+            "example": "package datadog\n\nDatadogPolicy contains result if {\n\tsome i, doc in input.document\n\tsome type, resources in doc.resource\n\tsome name, resource in resources\n\ttype == \"aws_s3_bucket\"\n\tnot resource.server_side_encryption_configuration\n\tresult := {\n\t\t\"documentId\": doc.id,\n\t\t\"resourceType\": type,\n\t\t\"resourceName\": name,\n\t\t\"searchKey\": sprintf(\"resource.%s.%s\", [type, name]),\n\t}\n}",
+            "maxLength": 75000,
+            "type": "string"
+          },
+          "sample_file": {
+            "description": "An example IaC file, in plain text, at most 75,000 bytes in UTF-8. An empty string removes it.\nIt replaces all the test files of the rule.",
+            "example": "resource \"aws_s3_bucket\" \"my_bucket\" {\n  bucket = \"my-bucket\"\n}",
+            "maxLength": 75000,
+            "type": "string"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleSeverity"
+          }
+        },
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleUpdateData": {
+        "description": "The changes to the IaC custom rule.",
+        "properties": {
+          "attributes": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleUpdateAttributes"
+          },
+          "id": {
+            "description": "The ID of the rule. It must match the `rule_id` path parameter.",
+            "example": "custom-terraform-aws-s3-bucket-without-encryption",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleType"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "attributes"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleUpdateRequest": {
+        "description": "The request to update an IaC custom rule.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleUpdateData"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleValidationError": {
+        "description": "An error that the Rego compiler or the scanner reports.",
+        "properties": {
+          "code": {
+            "description": "The error code, for example `rego_parse_error`, `rego_runtime_error`, or `scanner_timeout` when the scanner doesn't finish within 30 seconds.",
+            "example": "rego_parse_error",
+            "type": "string"
+          },
+          "end_column": {
+            "description": "The column where the error ends, starting at `1`. `0` when the position is unknown.",
+            "example": 9,
+            "format": "int64",
+            "type": "integer"
+          },
+          "end_line": {
+            "description": "The line where the error ends, starting at `1`. `0` when the position is unknown.",
+            "example": 3,
+            "format": "int64",
+            "type": "integer"
+          },
+          "message": {
+            "description": "The error message.",
+            "example": "unexpected eof token",
+            "type": "string"
+          },
+          "start_column": {
+            "description": "The column where the error starts, starting at `1`. `0` when the position is unknown.",
+            "example": 2,
+            "format": "int64",
+            "type": "integer"
+          },
+          "start_line": {
+            "description": "The line where the error starts, starting at `1`. `0` when the position is unknown.",
+            "example": 3,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "message",
+          "start_line",
+          "start_column",
+          "end_line",
+          "end_column"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleValidationErrors": {
+        "description": "The compilation and runtime errors, ordered by position. Empty when the rule is valid.",
+        "items": {
+          "$ref": "#/components/schemas/SecurityIaCCustomRuleValidationError"
+        },
+        "type": "array"
+      },
+      "SecurityIaCCustomRuleValidationFinding": {
+        "description": "A resource of the sample file that the rule detects.",
+        "properties": {
+          "end_line": {
+            "description": "The last line of the finding in `sample_file`, starting at `1`.",
+            "example": 3,
+            "format": "int64",
+            "type": "integer"
+          },
+          "resource_name": {
+            "description": "The name of the detected resource, as the rule reports it.",
+            "example": "my_bucket",
+            "type": "string"
+          },
+          "resource_type": {
+            "description": "The type of the detected resource, as the rule reports it.",
+            "example": "aws_s3_bucket",
+            "type": "string"
+          },
+          "search_key": {
+            "description": "The search key that the rule reports, which locates the detected value in `sample_file`.",
+            "example": "resource.aws_s3_bucket.my_bucket",
+            "type": "string"
+          },
+          "start_line": {
+            "description": "The first line of the finding in `sample_file`, starting at `1`.",
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "search_key",
+          "resource_type",
+          "resource_name",
+          "start_line",
+          "end_line"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleValidationFindings": {
+        "description": "The resources of `sample_file` that the rule detects. Empty when the request has no `sample_file`, or when the rule matches nothing.",
+        "items": {
+          "$ref": "#/components/schemas/SecurityIaCCustomRuleValidationFinding"
+        },
+        "type": "array"
+      },
+      "SecurityIaCCustomRuleValidationRequest": {
+        "description": "The request to validate an IaC custom rule.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleValidationRequestData"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleValidationRequestAttributes": {
+        "description": "The rule to validate.",
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRulePlatform"
+          },
+          "rego_query": {
+            "description": "The Rego source of the rule, in plain text, at most 75,000 bytes in UTF-8.",
+            "example": "package datadog\n\nDatadogPolicy contains result if {\n\tsome i, doc in input.document\n\tsome type, resources in doc.resource\n\tsome name, resource in resources\n\ttype == \"aws_s3_bucket\"\n\tnot resource.server_side_encryption_configuration\n\tresult := {\n\t\t\"documentId\": doc.id,\n\t\t\"resourceType\": type,\n\t\t\"resourceName\": name,\n\t\t\"searchKey\": sprintf(\"resource.%s.%s\", [type, name]),\n\t}\n}",
+            "maxLength": 75000,
+            "type": "string"
+          },
+          "sample_file": {
+            "description": "An IaC file to run the rule on, in plain text, at most 75,000 bytes in UTF-8. Omit it to only compile the rule.",
+            "example": "resource \"aws_s3_bucket\" \"my_bucket\" {\n  bucket = \"my-bucket\"\n}",
+            "maxLength": 75000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "rego_query",
+          "platform"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleValidationRequestData": {
+        "description": "The rule to validate.",
+        "properties": {
+          "attributes": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleValidationRequestAttributes"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleValidationRequestType"
+          }
+        },
+        "required": [
+          "type",
+          "attributes"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleValidationRequestType": {
+        "default": "iac_custom_rule_validation_request",
+        "description": "The type of the request. The value is always `iac_custom_rule_validation_request`.",
+        "enum": [
+          "iac_custom_rule_validation_request"
+        ],
+        "example": "iac_custom_rule_validation_request",
+        "type": "string",
+        "x-enum-varnames": [
+          "IAC_CUSTOM_RULE_VALIDATION_REQUEST"
+        ]
+      },
+      "SecurityIaCCustomRuleValidationResponse": {
+        "description": "The result of the validation of an IaC custom rule.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleValidationResultData"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleValidationResultAttributes": {
+        "description": "The outcome of the validation.",
+        "properties": {
+          "errors": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleValidationErrors"
+          },
+          "findings": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleValidationFindings"
+          },
+          "is_valid": {
+            "description": "`true` when the rule compiles, and runs on `sample_file` without errors when the request has one.\n`false` when `errors` isn't empty.",
+            "example": true,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_valid",
+          "errors",
+          "findings"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleValidationResultData": {
+        "description": "The result of the validation.",
+        "properties": {
+          "attributes": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleValidationResultAttributes"
+          },
+          "id": {
+            "description": "The ID of this validation result, a random UUID (universally unique identifier).",
+            "example": "2ec5acf6-359f-4436-bf06-4cc19051d353",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleValidationResultType"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "attributes"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRuleValidationResultType": {
+        "default": "iac_custom_rule_validation_result",
+        "description": "The type of the result. The value is always `iac_custom_rule_validation_result`.",
+        "enum": [
+          "iac_custom_rule_validation_result"
+        ],
+        "example": "iac_custom_rule_validation_result",
+        "type": "string",
+        "x-enum-varnames": [
+          "IAC_CUSTOM_RULE_VALIDATION_RESULT"
+        ]
+      },
+      "SecurityIaCCustomRulesResponse": {
+        "description": "A page of IaC custom rules.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRuleDataList"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRulesResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRulesResponseMeta": {
+        "description": "Information about the list of rules.",
+        "properties": {
+          "page": {
+            "$ref": "#/components/schemas/SecurityIaCCustomRulesResponseMetaPage"
+          }
+        },
+        "required": [
+          "page"
+        ],
+        "type": "object"
+      },
+      "SecurityIaCCustomRulesResponseMetaPage": {
+        "description": "Pagination information.",
+        "properties": {
+          "total_filtered_count": {
+            "description": "The number of rules that match the filters, across all pages.",
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total_filtered_count"
+        ],
+        "type": "object"
+      },
       "SecurityMonitoringAWSIdentityCenterAWSAccount": {
         "description": "An integrated AWS account the AWS IAM Identity Center integration reads users from.",
         "properties": {
@@ -303957,8 +304943,7 @@
         "summary": "Get annotated interactions by content IDs",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/annotation-queues": {
@@ -304071,8 +305056,7 @@
         "summary": "List Agent Observability annotation queues",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       },
       "post": {
         "description": "Create an annotation queue. The `name` and `project_id` fields are required.\nAn optional `annotation_schema` can be provided to define the labels for the queue.\nOptional access-control fields can restrict annotation access to reviewers or assignees.\nFields such as `created_by`, `owned_by`, `created_at`, `modified_by`,\nand `modified_at` are inferred by the backend.",
@@ -304236,8 +305220,7 @@
         "summary": "Create an Agent Observability annotation queue",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/annotation-queues/{queue_id}": {
@@ -304299,8 +305282,7 @@
         "summary": "Delete an Agent Observability annotation queue",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       },
       "patch": {
         "description": "Partially update an annotation queue. The `name`, `description`,\n`annotation_schema`, `reviewer_emails`, `restrict_to_reviewers`, and\n`restrict_to_assignees` fields can be updated.",
@@ -304432,8 +305414,7 @@
         "summary": "Update an Agent Observability annotation queue",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/annotation-queues/{queue_id}/annotated-interactions": {
@@ -304533,8 +305514,7 @@
         "summary": "Get annotated queue interactions",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/annotation-queues/{queue_id}/annotated-interactions/{interaction_id}": {
@@ -304681,8 +305661,7 @@
           "cursorPath": "data.attributes.next_cursor",
           "limitParam": "limit",
           "resultsPath": "data.attributes.events"
-        },
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        }
       }
     },
     "/api/v2/llm-obs/v1/annotation-queues/{queue_id}/annotations": {
@@ -304863,8 +305842,7 @@
         "summary": "Create or update annotations",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/annotation-queues/{queue_id}/annotations/delete": {
@@ -305004,8 +305982,7 @@
         "summary": "Delete annotations",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/annotation-queues/{queue_id}/interactions": {
@@ -305195,8 +306172,7 @@
         "summary": "Add annotation queue interactions",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/annotation-queues/{queue_id}/interactions/delete": {
@@ -305294,8 +306270,7 @@
         "summary": "Delete annotation queue interactions",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/annotation-queues/{queue_id}/label-schema": {
@@ -305408,8 +306383,7 @@
         "summary": "Get annotation queue label schema",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       },
       "put": {
         "description": "Create or replace the label schema for a given annotation queue.\nThe label schema defines the labels annotators can apply to interactions in the queue.\nLabel names must be unique within the queue and match the pattern `^[a-zA-Z0-9_-]+$`.\nEach label must have a valid type: score, categorical, boolean, or text.",
@@ -305639,8 +306613,7 @@
         "summary": "Update annotation queue label schema",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/experimentation/analytics": {
@@ -305780,8 +306753,7 @@
         "summary": "Aggregate Agent Observability experimentation",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/experimentation/search": {
@@ -305948,8 +306920,7 @@
         "summary": "Search Agent Observability experimentation",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/experimentation/simple-search": {
@@ -306091,8 +307062,7 @@
         "summary": "Simple search experimentation entities",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/experiments": {
@@ -306278,8 +307248,7 @@
         "summary": "List Agent Observability experiments",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       },
       "post": {
         "description": "Create a new Agent Observability experiment.",
@@ -306416,8 +307385,7 @@
         "summary": "Create an Agent Observability experiment",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/experiments/delete": {
@@ -306499,8 +307467,7 @@
         "summary": "Delete Agent Observability experiments",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/experiments/{experiment_id}": {
@@ -306619,8 +307586,7 @@
         "summary": "Update an Agent Observability experiment",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/experiments/{experiment_id}/events": {
@@ -306732,8 +307698,7 @@
         "summary": "List Agent Observability experiment spans (v1)",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       },
       "post": {
         "description": "Push spans and metrics for an Agent Observability experiment.",
@@ -306846,8 +307811,7 @@
         "summary": "Push events for an Agent Observability experiment",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/integrations/{integration}/accounts": {
@@ -306932,8 +307896,7 @@
         "summary": "List LLM integration accounts",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in Preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/integrations/{integration}/{account_id}/inference": {
@@ -307067,8 +308030,7 @@
         "summary": "Run an LLM inference",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in Preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/integrations/{integration}/{account_id}/models": {
@@ -307160,8 +308122,7 @@
         "summary": "List LLM integration models",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in Preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/projects": {
@@ -307278,8 +308239,7 @@
         "summary": "List Agent Observability projects",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       },
       "post": {
         "description": "Create a new Agent Observability project. Returns the existing project if a name conflict occurs.",
@@ -307406,8 +308366,7 @@
         "summary": "Create an Agent Observability project",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/projects/delete": {
@@ -307489,8 +308448,7 @@
         "summary": "Delete Agent Observability projects",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/projects/{project_id}": {
@@ -307605,8 +308563,7 @@
         "summary": "Update an Agent Observability project",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/prompts": {
@@ -307701,8 +308658,7 @@
           "permissions": [
             "llm_observability_read"
           ]
-        },
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        }
       },
       "post": {
         "description": "Create a new prompt (and its first version) in the Agent Observability prompt registry.\n\n> **Preview**: Prompt composition is available in Preview. To request access, contact [Datadog Support](https://docs.datadoghq.com/help/) or your Customer Success Manager.",
@@ -307855,8 +308811,7 @@
             "feature_flag_config_write",
             "feature_flag_environment_config_read"
           ]
-        },
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        }
       }
     },
     "/api/v2/llm-obs/v1/prompts/{prompt_id}": {
@@ -307949,8 +308904,7 @@
             "feature_flag_config_write",
             "feature_flag_environment_config_read"
           ]
-        },
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        }
       },
       "get": {
         "description": "Get the latest version of an Agent Observability prompt by prompt ID.",
@@ -308055,8 +309009,7 @@
           "permissions": [
             "llm_observability_read"
           ]
-        },
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        }
       },
       "patch": {
         "description": "Update the title, the description, or both, for an Agent Observability prompt.",
@@ -308189,8 +309142,7 @@
             "feature_flag_config_write",
             "feature_flag_environment_config_read"
           ]
-        },
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        }
       }
     },
     "/api/v2/llm-obs/v1/prompts/{prompt_id}/versions": {
@@ -308289,8 +309241,7 @@
           "permissions": [
             "llm_observability_read"
           ]
-        },
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        }
       },
       "post": {
         "description": "Create a new version of an existing Agent Observability prompt.\n\n> **Preview**: Prompt composition is available in Preview. To request access, contact [Datadog Support](https://docs.datadoghq.com/help/) or your Customer Success Manager.",
@@ -308571,8 +309522,7 @@
             "feature_flag_config_write",
             "feature_flag_environment_config_read"
           ]
-        },
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        }
       }
     },
     "/api/v2/llm-obs/v1/prompts/{prompt_id}/versions/{version}": {
@@ -308690,8 +309640,7 @@
           "permissions": [
             "llm_observability_read"
           ]
-        },
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        }
       },
       "patch": {
         "description": "Update the description, the feature-flag environments, or both, for a specific version of an Agent Observability prompt.",
@@ -308837,8 +309786,7 @@
             "feature_flag_config_write",
             "feature_flag_environment_config_read"
           ]
-        },
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        }
       }
     },
     "/api/v2/llm-obs/v1/spans/events": {
@@ -309065,8 +310013,7 @@
         "summary": "List Agent Observability spans",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/spans/events/search": {
@@ -309216,8 +310163,7 @@
         "summary": "Search Agent Observability spans",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/topic-discovery-clustered-points": {
@@ -309338,8 +310284,7 @@
         "summary": "List patterns clustered points",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/topic-discovery-configs": {
@@ -309439,8 +310384,7 @@
         "summary": "List patterns configurations",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       },
       "put": {
         "description": "Create a new patterns configuration, or update an existing one when a configuration ID is provided.",
@@ -309571,8 +310515,7 @@
         "summary": "Create or update a patterns configuration",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/topic-discovery-configs/latest": {
@@ -309677,8 +310620,7 @@
         "summary": "Get a patterns configuration",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/topic-discovery-configs/{config_id}": {
@@ -309760,8 +310702,7 @@
         "summary": "Delete a patterns configuration",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/topic-discovery-runs": {
@@ -309870,8 +310811,7 @@
         "summary": "List patterns runs",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       },
       "post": {
         "description": "Start a patterns run for a given configuration. The run executes asynchronously.",
@@ -309991,8 +310931,7 @@
         "summary": "Trigger a patterns run",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/topic-discovery-runs/status": {
@@ -310108,8 +311047,7 @@
         "summary": "Get patterns run status",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/topic-discovery-templates": {
@@ -310168,8 +311106,7 @@
         "summary": "List patterns templates",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/topic-discovery-topics": {
@@ -310292,8 +311229,7 @@
         "summary": "List patterns topics",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/topic-discovery-topics/with-cluster-points": {
@@ -310433,8 +311369,7 @@
         "summary": "List patterns topics with clustered points",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/{project_id}/datasets": {
@@ -310566,8 +311501,7 @@
         "summary": "List Agent Observability datasets",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       },
       "post": {
         "description": "Create a new Agent Observability dataset within the specified project.",
@@ -310713,8 +311647,7 @@
         "summary": "Create an Agent Observability dataset",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/{project_id}/datasets/delete": {
@@ -310811,8 +311744,7 @@
         "summary": "Delete Agent Observability datasets",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/{project_id}/datasets/{dataset_id}": {
@@ -310932,8 +311864,7 @@
         "summary": "Update an Agent Observability dataset",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/{project_id}/datasets/{dataset_id}/batch_update": {
@@ -311122,8 +312053,7 @@
         "summary": "Batch update Agent Observability dataset records",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/{project_id}/datasets/{dataset_id}/clone": {
@@ -311272,8 +312202,7 @@
         "summary": "Clone an Agent Observability dataset",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/{project_id}/datasets/{dataset_id}/draft_state": {
@@ -311398,8 +312327,7 @@
         "summary": "Get Agent Observability dataset draft state",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/{project_id}/datasets/{dataset_id}/draft_state/lock": {
@@ -311524,8 +312452,7 @@
         "summary": "Lock Agent Observability dataset draft state",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/{project_id}/datasets/{dataset_id}/draft_state/unlock": {
@@ -311624,8 +312551,7 @@
         "summary": "Unlock Agent Observability dataset draft state",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/{project_id}/datasets/{dataset_id}/export": {
@@ -311754,8 +312680,7 @@
         "summary": "Export an Agent Observability dataset",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/{project_id}/datasets/{dataset_id}/records": {
@@ -311884,8 +312809,7 @@
         "summary": "List Agent Observability dataset records",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       },
       "patch": {
         "description": "Update one or more existing records in an Agent Observability dataset.",
@@ -312017,8 +312941,7 @@
         "summary": "Update Agent Observability dataset records",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       },
       "post": {
         "description": "Append one or more records to an Agent Observability dataset.",
@@ -312178,8 +313101,7 @@
         "summary": "Append records to an Agent Observability dataset",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/{project_id}/datasets/{dataset_id}/records/delete": {
@@ -312279,8 +313201,7 @@
         "summary": "Delete Agent Observability dataset records",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/{project_id}/datasets/{dataset_id}/restore": {
@@ -312403,8 +313324,7 @@
         "summary": "Restore an Agent Observability dataset version",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v1/{project_id}/datasets/{dataset_id}/versions": {
@@ -312536,8 +313456,7 @@
         "summary": "List Agent Observability dataset versions",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v2/experiments/{experiment_id}/events": {
@@ -312653,8 +313572,7 @@
         "summary": "List Agent Observability experiment events (v2)",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v2/{project_id}/datasets/{dataset_id}/records/upload": {
@@ -312808,8 +313726,7 @@
         "summary": "Upload records to an Agent Observability dataset",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/llm-obs/v3/experiments/{experiment_id}/events": {
@@ -312945,8 +313862,7 @@
         "summary": "List events for an Agent Observability experiment",
         "tags": [
           "Agent Observability"
-        ],
-        "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+        ]
       }
     },
     "/api/v2/login/org_configs/max_session_duration": {
@@ -359432,6 +360348,946 @@
           ]
         },
         "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+      }
+    },
+    "/api/v2/security/code_security/iac_custom_rules": {
+      "get": {
+        "description": "List the custom IaC (Infrastructure as Code) rules of your organization, with the current revision of each rule.\nThe list doesn't include the Datadog default rules.\nUse this operation to search rules, and `GET /api/v2/security/code_security/iac_custom_rules/{rule_id}` to get a rule by ID.\nResults are sorted by rule ID and paginated with `page[size]` and `page[number]`.\n`meta.page.total_filtered_count` is the number of rules that match the filters, across all pages.",
+        "operationId": "ListSecurityIaCCustomRules",
+        "parameters": [
+          {
+            "description": "The number of rules per page, between 1 and 1000.",
+            "in": "query",
+            "name": "page[size]",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "example": 100,
+              "format": "int64",
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/SecurityIaCCustomRulesPageNumberParameter"
+          },
+          {
+            "description": "Return only the rules of this platform.",
+            "in": "query",
+            "name": "filter[platform]",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SecurityIaCCustomRulePlatform"
+            }
+          },
+          {
+            "description": "Return only the rules of this provider, for example `aws`. The match ignores case.",
+            "in": "query",
+            "name": "filter[provider]",
+            "required": false,
+            "schema": {
+              "example": "aws",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Set to `true` to return only published rules, or `false` to return only drafts.",
+            "in": "query",
+            "name": "filter[is_published]",
+            "required": false,
+            "schema": {
+              "example": true,
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Return only the rules whose ID, name, description, or provider contains this text.\nThe match ignores case.",
+            "in": "query",
+            "name": "filter[query]",
+            "required": false,
+            "schema": {
+              "example": "s3",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "value": {
+                      "data": [
+                        {
+                          "attributes": {
+                            "category": "encryption",
+                            "created_at": 1793271987422,
+                            "created_by_id": "00000000-0000-0000-0000-000000001234",
+                            "cwe_id": "CWE-311",
+                            "description": "S3 buckets must encrypt data at rest.",
+                            "is_published": true,
+                            "modified_at": 1793271987428,
+                            "modified_by_id": "00000000-0000-0000-0000-000000001234",
+                            "name": "S3 bucket without encryption",
+                            "platform": "terraform",
+                            "provider": "aws",
+                            "rego_query": "package datadog\n\nDatadogPolicy contains result if {\n\tsome i, doc in input.document\n\tsome type, resources in doc.resource\n\tsome name, resource in resources\n\ttype == \"aws_s3_bucket\"\n\tnot resource.server_side_encryption_configuration\n\tresult := {\n\t\t\"documentId\": doc.id,\n\t\t\"resourceType\": type,\n\t\t\"resourceName\": name,\n\t\t\"searchKey\": sprintf(\"resource.%s.%s\", [type, name]),\n\t}\n}",
+                            "sample_file": "resource \"aws_s3_bucket\" \"my_bucket\" {\n  bucket = \"my-bucket\"\n}",
+                            "severity": "high",
+                            "version": 2
+                          },
+                          "id": "custom-terraform-aws-s3-bucket-without-encryption",
+                          "type": "iac_custom_rules"
+                        }
+                      ],
+                      "meta": {
+                        "page": {
+                          "total_filtered_count": 1
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityIaCCustomRulesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenResponse"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsResponse"
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "appsec_vm_read"
+            ]
+          }
+        ],
+        "summary": "List IaC custom rules",
+        "tags": [
+          "Code Security"
+        ],
+        "x-permission": {
+          "operator": "OR",
+          "permissions": [
+            "appsec_vm_read"
+          ]
+        },
+        "x-unstable": "**Note**: This endpoint is in Preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+      },
+      "post": {
+        "description": "Create a custom IaC (Infrastructure as Code) rule written in Rego, and store its first revision.\nThe rule is created as a draft, which scans skip.\nPublish it with `PATCH /api/v2/security/code_security/iac_custom_rules/{rule_id}/publish`.\nA request that sets `is_published` returns `400`.\nCheck the Rego with `POST /api/v2/security/code_security/iac_custom_rules/validate` before you create the rule.\nThe request returns `409` when a rule with the same ID exists.",
+        "operationId": "CreateSecurityIaCCustomRule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "default": {
+                  "value": {
+                    "data": {
+                      "attributes": {
+                        "category": "encryption",
+                        "cwe_id": "CWE-311",
+                        "description": "S3 buckets must encrypt data at rest.",
+                        "name": "S3 bucket without encryption",
+                        "platform": "terraform",
+                        "provider": "aws",
+                        "rego_query": "package datadog\n\nDatadogPolicy contains result if {\n\tsome i, doc in input.document\n\tsome type, resources in doc.resource\n\tsome name, resource in resources\n\ttype == \"aws_s3_bucket\"\n\tnot resource.server_side_encryption_configuration\n\tresult := {\n\t\t\"documentId\": doc.id,\n\t\t\"resourceType\": type,\n\t\t\"resourceName\": name,\n\t\t\"searchKey\": sprintf(\"resource.%s.%s\", [type, name]),\n\t}\n}",
+                        "sample_file": "resource \"aws_s3_bucket\" \"my_bucket\" {\n  bucket = \"my-bucket\"\n}",
+                        "severity": "high"
+                      },
+                      "id": "custom-terraform-aws-s3-bucket-without-encryption",
+                      "type": "iac_custom_rules"
+                    }
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/SecurityIaCCustomRuleCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "value": {
+                      "data": {
+                        "attributes": {
+                          "category": "encryption",
+                          "created_at": 1793271987422,
+                          "created_by_id": "00000000-0000-0000-0000-000000001234",
+                          "cwe_id": "CWE-311",
+                          "description": "S3 buckets must encrypt data at rest.",
+                          "is_published": false,
+                          "modified_at": 1793271987422,
+                          "modified_by_id": "00000000-0000-0000-0000-000000001234",
+                          "name": "S3 bucket without encryption",
+                          "platform": "terraform",
+                          "provider": "aws",
+                          "rego_query": "package datadog\n\nDatadogPolicy contains result if {\n\tsome i, doc in input.document\n\tsome type, resources in doc.resource\n\tsome name, resource in resources\n\ttype == \"aws_s3_bucket\"\n\tnot resource.server_side_encryption_configuration\n\tresult := {\n\t\t\"documentId\": doc.id,\n\t\t\"resourceType\": type,\n\t\t\"resourceName\": name,\n\t\t\"searchKey\": sprintf(\"resource.%s.%s\", [type, name]),\n\t}\n}",
+                          "sample_file": "resource \"aws_s3_bucket\" \"my_bucket\" {\n  bucket = \"my-bucket\"\n}",
+                          "severity": "high",
+                          "version": 1
+                        },
+                        "id": "custom-terraform-aws-s3-bucket-without-encryption",
+                        "type": "iac_custom_rules"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityIaCCustomRuleResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenResponse"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsResponse"
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": []
+          }
+        ],
+        "summary": "Create an IaC custom rule",
+        "tags": [
+          "Code Security"
+        ],
+        "x-codegen-request-body-name": "body",
+        "x-permission": {
+          "operator": "OR",
+          "permissions": [
+            "appsec_vm_write"
+          ]
+        },
+        "x-unstable": "**Note**: This endpoint is in Preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+      }
+    },
+    "/api/v2/security/code_security/iac_custom_rules/validate": {
+      "post": {
+        "description": "Compile a Rego rule for an IaC (Infrastructure as Code) platform.\nWhen the request has a `sample_file`, the operation also runs the rule on that file and returns what it detects.\nThis operation doesn't store anything, so use it to check a rule before you create or update it.\n`is_valid` is `true` when the rule compiles and runs without errors.\nAn empty `findings` list with a `sample_file` means that the rule matches nothing in that file.\nWhen the scanner doesn't finish within 30 seconds, the operation returns `200` with `is_valid` set to `false`\nand an entry in `errors` whose `code` is `scanner_timeout`.",
+        "operationId": "ValidateSecurityIaCCustomRule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "default": {
+                  "value": {
+                    "data": {
+                      "attributes": {
+                        "platform": "terraform",
+                        "rego_query": "package datadog\n\nDatadogPolicy contains result if {\n\tsome i, doc in input.document\n\tsome type, resources in doc.resource\n\tsome name, resource in resources\n\ttype == \"aws_s3_bucket\"\n\tnot resource.server_side_encryption_configuration\n\tresult := {\n\t\t\"documentId\": doc.id,\n\t\t\"resourceType\": type,\n\t\t\"resourceName\": name,\n\t\t\"searchKey\": sprintf(\"resource.%s.%s\", [type, name]),\n\t}\n}",
+                        "sample_file": "resource \"aws_s3_bucket\" \"my_bucket\" {\n  bucket = \"my-bucket\"\n}"
+                      },
+                      "type": "iac_custom_rule_validation_request"
+                    }
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/SecurityIaCCustomRuleValidationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "value": {
+                      "data": {
+                        "attributes": {
+                          "errors": [],
+                          "findings": [
+                            {
+                              "end_line": 3,
+                              "resource_name": "my_bucket",
+                              "resource_type": "aws_s3_bucket",
+                              "search_key": "resource.aws_s3_bucket.my_bucket",
+                              "start_line": 1
+                            }
+                          ],
+                          "is_valid": true
+                        },
+                        "id": "2ec5acf6-359f-4436-bf06-4cc19051d353",
+                        "type": "iac_custom_rule_validation_result"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityIaCCustomRuleValidationResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenResponse"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsResponse"
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": []
+          }
+        ],
+        "summary": "Validate an IaC custom rule",
+        "tags": [
+          "Code Security"
+        ],
+        "x-codegen-request-body-name": "body",
+        "x-permission": {
+          "operator": "OR",
+          "permissions": [
+            "appsec_vm_write"
+          ]
+        },
+        "x-unstable": "**Note**: This endpoint is in Preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+      }
+    },
+    "/api/v2/security/code_security/iac_custom_rules/{rule_id}": {
+      "delete": {
+        "description": "Delete a custom IaC (Infrastructure as Code) rule and all its revisions.\nScans stop running the rule.\nThe deletion is permanent.\nTo stop a rule and keep it, unpublish it with `PATCH /api/v2/security/code_security/iac_custom_rules/{rule_id}/publish`.",
+        "operationId": "DeleteSecurityIaCCustomRule",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SecurityIaCCustomRuleIDParameter"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenResponse"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsResponse"
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": []
+          }
+        ],
+        "summary": "Delete an IaC custom rule",
+        "tags": [
+          "Code Security"
+        ],
+        "x-permission": {
+          "operator": "OR",
+          "permissions": [
+            "appsec_vm_write"
+          ]
+        },
+        "x-unstable": "**Note**: This endpoint is in Preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+      },
+      "get": {
+        "description": "Get a custom IaC (Infrastructure as Code) rule and its current revision.\nUse `GET /api/v2/security/code_security/iac_custom_rules` to search rules.\nUse `GET /api/v2/security/code_security/iac_custom_rules/{rule_id}/revisions` to get the previous revisions.",
+        "operationId": "GetSecurityIaCCustomRule",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SecurityIaCCustomRuleIDParameter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "value": {
+                      "data": {
+                        "attributes": {
+                          "category": "encryption",
+                          "created_at": 1793271987422,
+                          "created_by_id": "00000000-0000-0000-0000-000000001234",
+                          "cwe_id": "CWE-311",
+                          "description": "S3 buckets must encrypt data at rest.",
+                          "is_published": false,
+                          "modified_at": 1793271987422,
+                          "modified_by_id": "00000000-0000-0000-0000-000000001234",
+                          "name": "S3 bucket without encryption",
+                          "platform": "terraform",
+                          "provider": "aws",
+                          "rego_query": "package datadog\n\nDatadogPolicy contains result if {\n\tsome i, doc in input.document\n\tsome type, resources in doc.resource\n\tsome name, resource in resources\n\ttype == \"aws_s3_bucket\"\n\tnot resource.server_side_encryption_configuration\n\tresult := {\n\t\t\"documentId\": doc.id,\n\t\t\"resourceType\": type,\n\t\t\"resourceName\": name,\n\t\t\"searchKey\": sprintf(\"resource.%s.%s\", [type, name]),\n\t}\n}",
+                          "sample_file": "resource \"aws_s3_bucket\" \"my_bucket\" {\n  bucket = \"my-bucket\"\n}",
+                          "severity": "high",
+                          "version": 1
+                        },
+                        "id": "custom-terraform-aws-s3-bucket-without-encryption",
+                        "type": "iac_custom_rules"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityIaCCustomRuleResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenResponse"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsResponse"
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "appsec_vm_read"
+            ]
+          }
+        ],
+        "summary": "Get an IaC custom rule",
+        "tags": [
+          "Code Security"
+        ],
+        "x-permission": {
+          "operator": "OR",
+          "permissions": [
+            "appsec_vm_read"
+          ]
+        },
+        "x-unstable": "**Note**: This endpoint is in Preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+      },
+      "patch": {
+        "description": "Update a custom IaC (Infrastructure as Code) rule by storing a new revision.\nThe request sets only the fields that the API exposes.\nAttributes that the request omits keep their current values, and so do the fields that the API doesn't\nexpose: overrides, framework associations, aggregation, and test files.\nA `sample_file` replaces all the test files of the rule with that one sample.\nSet `provider`, `cwe_id`, or `sample_file` to an empty string to remove it.\nThe new revision runs in scans when the rule is published.\nWhen the new revision is published, the API compiles its Rego first.\nIf compilation fails, the request returns `400` with the errors in `detail` and stores nothing.\nA published rule whose `platform` doesn't support custom rules can't be updated or published.\nUnpublish it first, or set a supported `platform` in the same request.\nTo change only the publication state, use `PATCH /api/v2/security/code_security/iac_custom_rules/{rule_id}/publish`.\nThe request returns `409` when the body `id` doesn't match the `rule_id` path parameter,\nor when another request changes the rule at the same time. In that case, get the rule again and retry.",
+        "operationId": "UpdateSecurityIaCCustomRule",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SecurityIaCCustomRuleIDParameter"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "default": {
+                  "value": {
+                    "data": {
+                      "attributes": {
+                        "severity": "critical"
+                      },
+                      "id": "custom-terraform-aws-s3-bucket-without-encryption",
+                      "type": "iac_custom_rules"
+                    }
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/SecurityIaCCustomRuleUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "value": {
+                      "data": {
+                        "attributes": {
+                          "category": "encryption",
+                          "created_at": 1793271987422,
+                          "created_by_id": "00000000-0000-0000-0000-000000001234",
+                          "cwe_id": "CWE-311",
+                          "description": "S3 buckets must encrypt data at rest.",
+                          "is_published": false,
+                          "modified_at": 1793271987427,
+                          "modified_by_id": "00000000-0000-0000-0000-000000001234",
+                          "name": "S3 bucket without encryption",
+                          "platform": "terraform",
+                          "provider": "aws",
+                          "rego_query": "package datadog\n\nDatadogPolicy contains result if {\n\tsome i, doc in input.document\n\tsome type, resources in doc.resource\n\tsome name, resource in resources\n\ttype == \"aws_s3_bucket\"\n\tnot resource.server_side_encryption_configuration\n\tresult := {\n\t\t\"documentId\": doc.id,\n\t\t\"resourceType\": type,\n\t\t\"resourceName\": name,\n\t\t\"searchKey\": sprintf(\"resource.%s.%s\", [type, name]),\n\t}\n}",
+                          "sample_file": "resource \"aws_s3_bucket\" \"my_bucket\" {\n  bucket = \"my-bucket\"\n}",
+                          "severity": "critical",
+                          "version": 2
+                        },
+                        "id": "custom-terraform-aws-s3-bucket-without-encryption",
+                        "type": "iac_custom_rules"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityIaCCustomRuleResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenResponse"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsResponse"
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": []
+          }
+        ],
+        "summary": "Update an IaC custom rule",
+        "tags": [
+          "Code Security"
+        ],
+        "x-codegen-request-body-name": "body",
+        "x-permission": {
+          "operator": "AND",
+          "permissions": [
+            "appsec_vm_read",
+            "appsec_vm_write"
+          ]
+        },
+        "x-unstable": "**Note**: This endpoint is in Preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+      }
+    },
+    "/api/v2/security/code_security/iac_custom_rules/{rule_id}/publish": {
+      "patch": {
+        "description": "Publish a custom IaC (Infrastructure as Code) rule so that scans run it, or unpublish it so that scans skip it.\nSet `is_published` to `true` to publish, and to `false` to unpublish.\nBefore it publishes the rule, the API compiles its Rego.\nIf compilation fails, the request returns `400` with the errors in `detail` and stores nothing.\nA rule whose `platform` doesn't support custom rules can't be published.\nFirst, set a supported `platform` with `PATCH /api/v2/security/code_security/iac_custom_rules/{rule_id}`.\nThe operation stores a new revision only when the publication state changes.\nA request that doesn't change the state returns the rule unchanged.\nThe request returns `409` when the body `id` doesn't match the `rule_id` path parameter,\nor when another request changes the rule at the same time. In that case, get the rule again and retry.",
+        "operationId": "PublishSecurityIaCCustomRule",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SecurityIaCCustomRuleIDParameter"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "examples": {
+                "default": {
+                  "value": {
+                    "data": {
+                      "attributes": {
+                        "is_published": true
+                      },
+                      "id": "custom-terraform-aws-s3-bucket-without-encryption",
+                      "type": "iac_custom_rules"
+                    }
+                  }
+                }
+              },
+              "schema": {
+                "$ref": "#/components/schemas/SecurityIaCCustomRulePublishRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "value": {
+                      "data": {
+                        "attributes": {
+                          "category": "encryption",
+                          "created_at": 1793271987422,
+                          "created_by_id": "00000000-0000-0000-0000-000000001234",
+                          "cwe_id": "CWE-311",
+                          "description": "S3 buckets must encrypt data at rest.",
+                          "is_published": true,
+                          "modified_at": 1793271987428,
+                          "modified_by_id": "00000000-0000-0000-0000-000000001234",
+                          "name": "S3 bucket without encryption",
+                          "platform": "terraform",
+                          "provider": "aws",
+                          "rego_query": "package datadog\n\nDatadogPolicy contains result if {\n\tsome i, doc in input.document\n\tsome type, resources in doc.resource\n\tsome name, resource in resources\n\ttype == \"aws_s3_bucket\"\n\tnot resource.server_side_encryption_configuration\n\tresult := {\n\t\t\"documentId\": doc.id,\n\t\t\"resourceType\": type,\n\t\t\"resourceName\": name,\n\t\t\"searchKey\": sprintf(\"resource.%s.%s\", [type, name]),\n\t}\n}",
+                          "sample_file": "resource \"aws_s3_bucket\" \"my_bucket\" {\n  bucket = \"my-bucket\"\n}",
+                          "severity": "high",
+                          "version": 2
+                        },
+                        "id": "custom-terraform-aws-s3-bucket-without-encryption",
+                        "type": "iac_custom_rules"
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityIaCCustomRuleResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenResponse"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsResponse"
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": []
+          }
+        ],
+        "summary": "Publish or unpublish an IaC custom rule",
+        "tags": [
+          "Code Security"
+        ],
+        "x-codegen-request-body-name": "body",
+        "x-permission": {
+          "operator": "AND",
+          "permissions": [
+            "appsec_vm_read",
+            "appsec_vm_write"
+          ]
+        },
+        "x-unstable": "**Note**: This endpoint is in Preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
+      }
+    },
+    "/api/v2/security/code_security/iac_custom_rules/{rule_id}/revisions": {
+      "get": {
+        "description": "List the stored revisions of a custom IaC (Infrastructure as Code) rule, newest first.\nEach create, update, and publication change stores one revision.\nResults are paginated with `page[size]` and `page[number]`.\n`meta.page.total_filtered_count` is the number of revisions of the rule, across all pages.\nRevisions show only the fields that the API exposes.\nTo restore the exposed fields of a revision, send them to\n`PATCH /api/v2/security/code_security/iac_custom_rules/{rule_id}`:\nthe fields that the API doesn't expose (overrides, framework associations, aggregation, and test files)\nkeep their current values,\nand a `sample_file` replaces all the test files of the rule.\nThere is no operation that restores a whole revision.",
+        "operationId": "ListSecurityIaCCustomRuleRevisions",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SecurityIaCCustomRuleIDParameter"
+          },
+          {
+            "description": "The number of revisions per page, between 1 and 100.",
+            "in": "query",
+            "name": "page[size]",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "example": 10,
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/SecurityIaCCustomRulesPageNumberParameter"
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "examples": {
+                  "default": {
+                    "value": {
+                      "data": [
+                        {
+                          "attributes": {
+                            "category": "encryption",
+                            "created_at": 1793271987428,
+                            "created_by_id": "00000000-0000-0000-0000-000000001234",
+                            "cwe_id": "CWE-311",
+                            "description": "S3 buckets must encrypt data at rest.",
+                            "is_published": true,
+                            "name": "S3 bucket without encryption",
+                            "platform": "terraform",
+                            "provider": "aws",
+                            "rego_query": "package datadog\n\nDatadogPolicy contains result if {\n\tsome i, doc in input.document\n\tsome type, resources in doc.resource\n\tsome name, resource in resources\n\ttype == \"aws_s3_bucket\"\n\tnot resource.server_side_encryption_configuration\n\tresult := {\n\t\t\"documentId\": doc.id,\n\t\t\"resourceType\": type,\n\t\t\"resourceName\": name,\n\t\t\"searchKey\": sprintf(\"resource.%s.%s\", [type, name]),\n\t}\n}",
+                            "rule_id": "custom-terraform-aws-s3-bucket-without-encryption",
+                            "sample_file": "resource \"aws_s3_bucket\" \"my_bucket\" {\n  bucket = \"my-bucket\"\n}",
+                            "severity": "high",
+                            "version": 2
+                          },
+                          "id": "2",
+                          "type": "iac_custom_rule_revisions"
+                        },
+                        {
+                          "attributes": {
+                            "category": "encryption",
+                            "created_at": 1793271987422,
+                            "created_by_id": "00000000-0000-0000-0000-000000001234",
+                            "cwe_id": "CWE-311",
+                            "description": "S3 buckets must encrypt data at rest.",
+                            "is_published": false,
+                            "name": "S3 bucket without encryption",
+                            "platform": "terraform",
+                            "provider": "aws",
+                            "rego_query": "package datadog\n\nDatadogPolicy contains result if {\n\tsome i, doc in input.document\n\tsome type, resources in doc.resource\n\tsome name, resource in resources\n\ttype == \"aws_s3_bucket\"\n\tnot resource.server_side_encryption_configuration\n\tresult := {\n\t\t\"documentId\": doc.id,\n\t\t\"resourceType\": type,\n\t\t\"resourceName\": name,\n\t\t\"searchKey\": sprintf(\"resource.%s.%s\", [type, name]),\n\t}\n}",
+                            "rule_id": "custom-terraform-aws-s3-bucket-without-encryption",
+                            "sample_file": "resource \"aws_s3_bucket\" \"my_bucket\" {\n  bucket = \"my-bucket\"\n}",
+                            "severity": "high",
+                            "version": 1
+                          },
+                          "id": "1",
+                          "type": "iac_custom_rule_revisions"
+                        }
+                      ],
+                      "meta": {
+                        "page": {
+                          "total_filtered_count": 2
+                        }
+                      }
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityIaCCustomRuleRevisionsResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenResponse"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequestsResponse"
+          }
+        },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "appsec_vm_read"
+            ]
+          }
+        ],
+        "summary": "List the revisions of an IaC custom rule",
+        "tags": [
+          "Code Security"
+        ],
+        "x-permission": {
+          "operator": "OR",
+          "permissions": [
+            "appsec_vm_read"
+          ]
+        },
+        "x-unstable": "**Note**: This endpoint is in Preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
       }
     },
     "/api/v2/security/findings": {
@@ -410785,6 +412641,10 @@
       "name": "Code Coverage"
     },
     {
+      "description": "Manage the configuration of Code Security, such as custom IaC (Infrastructure as Code) rules written in Rego.\nSee [Code Security](https://docs.datadoghq.com/security/code_security/) for more information.",
+      "name": "Code Security"
+    },
+    {
       "description": "Datadog Cloud Security Misconfigurations provides aggregated views of\ncompliance rules and findings across your cloud resources, helping you assess\nposture against industry frameworks (such as HIPAA, SOC 2, ISO 27001) and custom\nframeworks. Learn more at https://docs.datadoghq.com/security/cloud_security_management/misconfigurations/#maintain-compliance-with-industry-frameworks-and-benchmarks.",
       "name": "Compliance"
     },
@@ -410869,7 +412729,7 @@
       "name": "Domain Allowlist"
     },
     {
-      "description": "**Note**: Downtime V2 is currently in private beta. To request access, contact [Datadog support](https://docs.datadoghq.com/help/).\n\n[Downtiming](https://docs.datadoghq.com/monitors/notify/downtimes) gives\nyou greater control over monitor notifications by allowing you to globally exclude\nscopes from alerting. Downtime settings, which can be scheduled with start and\nend times, prevent all alerting related to specified Datadog tags.",
+      "description": "[Downtiming](https://docs.datadoghq.com/monitors/notify/downtimes) gives\nyou greater control over monitor notifications by allowing you to globally exclude\nscopes from alerting. Downtime settings, which can be scheduled with start and\nend times, prevent all alerting related to specified Datadog tags.",
       "name": "Downtimes"
     },
     {
