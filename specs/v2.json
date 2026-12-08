@@ -1181,7 +1181,7 @@
         }
       },
       "GetIssueIncludeQueryParameter": {
-        "description": "Comma-separated list of relationship objects that should be included in the response. Possible values are `assignee`, `bits_investigation`, `case`, `pull_requests`, `samples`, `team_owners`, and `watches`.\nValues must not contain spaces. `case` and `assignee` return nothing, without an error, if the caller lacks the `cases_read` permission.",
+        "description": "Comma-separated list of relationship objects that should be included in the response.\nPossible values are `assignee`, `bits_investigation`, `case`, `lifecycle`, `pull_requests`, `samples`,\n`team_owners`, and `watches`.\nValues must not contain spaces. `case` and `assignee` return nothing, without an error, if the caller lacks the `cases_read` permission.",
         "explode": false,
         "in": "query",
         "name": "include",
@@ -68332,9 +68332,22 @@
           "attributes": {
             "$ref": "#/components/schemas/EventAttributes"
           },
+          "host": {
+            "description": "The host associated with the event.",
+            "example": "example-host",
+            "type": "string"
+          },
           "message": {
             "description": "The message of the event.",
             "type": "string"
+          },
+          "service": {
+            "description": "The service associated with the event.",
+            "example": "example-service",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/EventStatusType"
           },
           "tags": {
             "description": "An array of tags associated with the event.",
@@ -88654,7 +88667,7 @@
         ]
       },
       "GCPCudMetadataConfig": {
-        "description": "The BigQuery table the committed use discount (CUD) metadata is read from. Only returned when CUD metadata is configured for the account.",
+        "description": "The BigQuery table that holds the Google Cloud committed use discount (CUD) metadata export. Responses include it only when CUD metadata is configured for the account. CUD metadata is not available on the Government sites (US1-FED and US2-FED).",
         "properties": {
           "dataset_id": {
             "description": "The BigQuery dataset ID of the CUD metadata export.",
@@ -88667,8 +88680,8 @@
             "type": "string"
           },
           "table_id": {
-            "description": "The BigQuery table ID of the CUD metadata export.",
-            "example": "cud_metadata_export",
+            "description": "The BigQuery table ID of the CUD metadata export. Google names this table, so it is always `cud_subscriptions_export`.",
+            "example": "cud_subscriptions_export",
             "type": "string"
           }
         },
@@ -88677,6 +88690,27 @@
           "dataset_id",
           "table_id"
         ],
+        "type": "object"
+      },
+      "GCPCudMetadataConfigPatch": {
+        "description": "The BigQuery table that holds the Google Cloud committed use discount (CUD) metadata export. Send `project_id`, `dataset_id`, and `table_id` to set the export, or an empty object to turn it off.",
+        "properties": {
+          "dataset_id": {
+            "description": "The BigQuery dataset ID of the CUD metadata export.",
+            "example": "billing_cud_metadata",
+            "type": "string"
+          },
+          "project_id": {
+            "description": "The Google Cloud project ID of the CUD metadata export.",
+            "example": "my-cud-project-123",
+            "type": "string"
+          },
+          "table_id": {
+            "description": "The BigQuery table ID of the CUD metadata export. Google names this table, so it is always `cud_subscriptions_export`.",
+            "example": "cud_subscriptions_export",
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "GCPCudMetadataErrorCodes": {
@@ -89339,10 +89373,13 @@
         "type": "object"
       },
       "GCPUsageCostConfigPatchRequestAttributes": {
-        "description": "Attributes for Google Cloud Usage Cost config patch request.",
+        "description": "Attributes for Google Cloud Usage Cost config patch request. Send `is_enabled` alone to change the account status, or `is_enabled: true` with `cud_metadata_config` to update the committed use discount (CUD) metadata export. A CUD metadata update never changes the account status.",
         "properties": {
+          "cud_metadata_config": {
+            "$ref": "#/components/schemas/GCPCudMetadataConfigPatch"
+          },
           "is_enabled": {
-            "description": "Whether or not the Cloud Cost Management account is enabled.",
+            "description": "Whether or not the Cloud Cost Management account is enabled. Must be `true` when `cud_metadata_config` is sent. In that case, the account status doesn't change.",
             "example": true,
             "type": "boolean"
           }
@@ -89403,6 +89440,9 @@
             "description": "The Google Cloud bucket name used to store the Usage Cost export.",
             "example": "dd-cost-bucket",
             "type": "string"
+          },
+          "cud_metadata_config": {
+            "$ref": "#/components/schemas/GCPCudMetadataConfig"
           },
           "export_dataset_name": {
             "description": "The export dataset name used for the Google Cloud Usage Cost report.",
@@ -90738,6 +90778,7 @@
           "assignee",
           "bits_investigation",
           "case",
+          "lifecycle",
           "pull_requests",
           "samples",
           "team_owners",
@@ -90749,6 +90790,7 @@
           "ASSIGNEE",
           "BITS_INVESTIGATION",
           "CASE",
+          "LIFECYCLE",
           "PULL_REQUESTS",
           "SAMPLES",
           "TEAM_OWNERS",
@@ -106967,6 +107009,9 @@
           },
           {
             "$ref": "#/components/schemas/IssueSample"
+          },
+          {
+            "$ref": "#/components/schemas/IssueStateChange"
           }
         ]
       },
@@ -107034,6 +107079,51 @@
           "TYPESCRIPT",
           "UNKNOWN"
         ]
+      },
+      "IssueLifecycleEventReference": {
+        "description": "An event in the issue's life cycle.",
+        "properties": {
+          "id": {
+            "description": "Event identifier.",
+            "example": "0b8f3c52-9a1d-4c3e-b2f1-6a7e5d4c3b2a",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/IssueLifecycleEventType"
+          }
+        },
+        "required": [
+          "id",
+          "type"
+        ],
+        "type": "object"
+      },
+      "IssueLifecycleEventType": {
+        "description": "Type of the life cycle event.",
+        "enum": [
+          "error_tracking_issue_state_change"
+        ],
+        "example": "error_tracking_issue_state_change",
+        "type": "string",
+        "x-enum-varnames": [
+          "ERROR_TRACKING_ISSUE_STATE_CHANGE"
+        ]
+      },
+      "IssueLifecycleRelationship": {
+        "description": "Relationship between the issue and the events Error Tracking recorded on it.\nReturned when `lifecycle` is included.\nComments and other activity on the issue's case are in the case timeline,\n`GET /api/v2/cases/{case_id}/timelines`, where `case_id` is the ID in the `case` relationship.",
+        "properties": {
+          "data": {
+            "description": "Events in the issue's life cycle, newest first.",
+            "items": {
+              "$ref": "#/components/schemas/IssueLifecycleEventReference"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
       },
       "IssuePlatform": {
         "description": "Platform associated with the issue.",
@@ -107232,6 +107322,9 @@
           },
           "case": {
             "$ref": "#/components/schemas/IssueCaseRelationship"
+          },
+          "lifecycle": {
+            "$ref": "#/components/schemas/IssueLifecycleRelationship"
           },
           "pull_requests": {
             "$ref": "#/components/schemas/IssuePullRequestsRelationship"
@@ -107716,6 +107809,805 @@
           "EXCLUDED"
         ]
       },
+      "IssueStateChange": {
+        "description": "A change in the issue's state.",
+        "properties": {
+          "attributes": {
+            "$ref": "#/components/schemas/IssueStateChangeAttributes"
+          },
+          "id": {
+            "description": "State change identifier.",
+            "example": "0b8f3c52-9a1d-4c3e-b2f1-6a7e5d4c3b2a",
+            "type": "string"
+          },
+          "relationships": {
+            "$ref": "#/components/schemas/IssueStateChangeRelationships"
+          },
+          "type": {
+            "$ref": "#/components/schemas/IssueStateChangeType"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "attributes"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeAttributes": {
+        "description": "Object containing the information of a state change. Its `reason` explains why the state changed and\ndetermines which other attributes are present.",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/IssueStateChangeByUnknownAttributes"
+          },
+          {
+            "$ref": "#/components/schemas/IssueStateChangeByUserAttributes"
+          },
+          {
+            "$ref": "#/components/schemas/IssueStateChangeByPublicApiAttributes"
+          },
+          {
+            "$ref": "#/components/schemas/IssueStateChangeByBitsErrorTrackingAttributes"
+          },
+          {
+            "$ref": "#/components/schemas/IssueStateChangeByAssignmentAttributes"
+          },
+          {
+            "$ref": "#/components/schemas/IssueStateChangeByCaseCreationAttributes"
+          },
+          {
+            "$ref": "#/components/schemas/IssueStateChangeByCaseSyncAttributes"
+          },
+          {
+            "$ref": "#/components/schemas/IssueStateChangeByAutoResolveUndetectedRecommendationsAttributes"
+          },
+          {
+            "$ref": "#/components/schemas/IssueStateChangeByAutoResolveNaiveAttributes"
+          },
+          {
+            "$ref": "#/components/schemas/IssueStateChangeByAutoResolveVersionAwareAttributes"
+          },
+          {
+            "$ref": "#/components/schemas/IssueStateChangeByRegressionNaiveAttributes"
+          },
+          {
+            "$ref": "#/components/schemas/IssueStateChangeByRegressionVersionAwareAttributes"
+          },
+          {
+            "$ref": "#/components/schemas/IssueStateChangeByIssueWatchAttributes"
+          },
+          {
+            "$ref": "#/components/schemas/IssueStateChangeByPullRequestLinkAttributes"
+          }
+        ]
+      },
+      "IssueStateChangeAuthorRelationship": {
+        "description": "The user who changed the state. Its `user` resource is included when the caller has the `user_access_read`\npermission and the user exists.\nAbsent when Error Tracking changed the state: `reason` says why.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/IssueUserReference"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeByAssignmentAttributes": {
+        "description": "A state change caused by assigning the issue.",
+        "properties": {
+          "created_at": {
+            "description": "Timestamp of the state change.",
+            "example": "2025-01-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IssueStateChangeByAssignmentReason"
+          }
+        },
+        "required": [
+          "created_at",
+          "previous",
+          "next",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeByAssignmentReason": {
+        "description": "Why the issue state changed.",
+        "enum": [
+          "ASSIGNMENT"
+        ],
+        "example": "ASSIGNMENT",
+        "type": "string",
+        "x-enum-varnames": [
+          "ASSIGNMENT"
+        ]
+      },
+      "IssueStateChangeByAutoResolveNaiveAttributes": {
+        "description": "A resolution made by Error Tracking\nbecause the issue stopped occurring, without checking which versions are running.",
+        "properties": {
+          "created_at": {
+            "description": "Timestamp of the state change.",
+            "example": "2025-01-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "issue_last_seen": {
+            "description": "Timestamp of the last error of the issue before it was resolved.",
+            "example": "2024-12-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "issue_last_seen_version": {
+            "description": "Version of the last error of the issue before it was resolved.",
+            "example": "v1.2.3",
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IssueStateChangeByAutoResolveNaiveReason"
+          }
+        },
+        "required": [
+          "created_at",
+          "previous",
+          "next",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeByAutoResolveNaiveReason": {
+        "description": "Why the issue state changed.",
+        "enum": [
+          "AUTO_RESOLVE_NAIVE"
+        ],
+        "example": "AUTO_RESOLVE_NAIVE",
+        "type": "string",
+        "x-enum-varnames": [
+          "AUTO_RESOLVE_NAIVE"
+        ]
+      },
+      "IssueStateChangeByAutoResolveUndetectedRecommendationsAttributes": {
+        "description": "A resolution made by Error Tracking\nbecause the recommendation behind the issue is no longer detected.",
+        "properties": {
+          "created_at": {
+            "description": "Timestamp of the state change.",
+            "example": "2025-01-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IssueStateChangeByAutoResolveUndetectedRecommendationsReason"
+          }
+        },
+        "required": [
+          "created_at",
+          "previous",
+          "next",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeByAutoResolveUndetectedRecommendationsReason": {
+        "description": "Why the issue state changed.",
+        "enum": [
+          "AUTO_RESOLVE_UNDETECTED_RECOMMENDATIONS"
+        ],
+        "example": "AUTO_RESOLVE_UNDETECTED_RECOMMENDATIONS",
+        "type": "string",
+        "x-enum-varnames": [
+          "AUTO_RESOLVE_UNDETECTED_RECOMMENDATIONS"
+        ]
+      },
+      "IssueStateChangeByAutoResolveVersionAwareAttributes": {
+        "description": "A resolution made by Error Tracking\nbecause the issue stopped occurring and the versions where it was detected no longer run.",
+        "properties": {
+          "created_at": {
+            "description": "Timestamp of the state change.",
+            "example": "2025-01-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "issue_last_seen": {
+            "description": "Timestamp of the last error of the issue before it was resolved.",
+            "example": "2024-12-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "issue_last_seen_version": {
+            "description": "Version of the last error of the issue before it was resolved.",
+            "example": "v1.2.3",
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IssueStateChangeByAutoResolveVersionAwareReason"
+          }
+        },
+        "required": [
+          "created_at",
+          "previous",
+          "next",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeByAutoResolveVersionAwareReason": {
+        "description": "Why the issue state changed.",
+        "enum": [
+          "AUTO_RESOLVE_VERSION_AWARE"
+        ],
+        "example": "AUTO_RESOLVE_VERSION_AWARE",
+        "type": "string",
+        "x-enum-varnames": [
+          "AUTO_RESOLVE_VERSION_AWARE"
+        ]
+      },
+      "IssueStateChangeByBitsErrorTrackingAttributes": {
+        "description": "A state change made by Bits AI on behalf of a user.",
+        "properties": {
+          "created_at": {
+            "description": "Timestamp of the state change.",
+            "example": "2025-01-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IssueStateChangeByBitsErrorTrackingReason"
+          }
+        },
+        "required": [
+          "created_at",
+          "previous",
+          "next",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeByBitsErrorTrackingReason": {
+        "description": "Why the issue state changed.",
+        "enum": [
+          "BITS_ERROR_TRACKING"
+        ],
+        "example": "BITS_ERROR_TRACKING",
+        "type": "string",
+        "x-enum-varnames": [
+          "BITS_ERROR_TRACKING"
+        ]
+      },
+      "IssueStateChangeByCaseCreationAttributes": {
+        "description": "A state change caused by creating a case for the issue.",
+        "properties": {
+          "created_at": {
+            "description": "Timestamp of the state change.",
+            "example": "2025-01-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IssueStateChangeByCaseCreationReason"
+          }
+        },
+        "required": [
+          "created_at",
+          "previous",
+          "next",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeByCaseCreationReason": {
+        "description": "Why the issue state changed.",
+        "enum": [
+          "CASE_CREATION"
+        ],
+        "example": "CASE_CREATION",
+        "type": "string",
+        "x-enum-varnames": [
+          "CASE_CREATION"
+        ]
+      },
+      "IssueStateChangeByCaseSyncAttributes": {
+        "description": "A state change synced from the status of the case attached to the issue.",
+        "properties": {
+          "created_at": {
+            "description": "Timestamp of the state change.",
+            "example": "2025-01-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IssueStateChangeByCaseSyncReason"
+          }
+        },
+        "required": [
+          "created_at",
+          "previous",
+          "next",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeByCaseSyncReason": {
+        "description": "Why the issue state changed.",
+        "enum": [
+          "CASE_SYNC"
+        ],
+        "example": "CASE_SYNC",
+        "type": "string",
+        "x-enum-varnames": [
+          "CASE_SYNC"
+        ]
+      },
+      "IssueStateChangeByIssueWatchAttributes": {
+        "description": "A state change made by a snooze, when the snooze starts or when its conditions are met.",
+        "properties": {
+          "created_at": {
+            "description": "Timestamp of the state change.",
+            "example": "2025-01-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IssueStateChangeByIssueWatchReason"
+          },
+          "watch": {
+            "description": "Leaf conditions of the watch that were met, flattened out of `ANY` and `ALL`.\nPresent when the snooze ends and absent when it starts.",
+            "items": {
+              "$ref": "#/components/schemas/IssueStateChangeWatchCondition"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "created_at",
+          "previous",
+          "next",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeByIssueWatchReason": {
+        "description": "Why the issue state changed.",
+        "enum": [
+          "ISSUE_WATCH"
+        ],
+        "example": "ISSUE_WATCH",
+        "type": "string",
+        "x-enum-varnames": [
+          "ISSUE_WATCH"
+        ]
+      },
+      "IssueStateChangeByPublicApiAttributes": {
+        "description": "A state change made through the Datadog API.",
+        "properties": {
+          "created_at": {
+            "description": "Timestamp of the state change.",
+            "example": "2025-01-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IssueStateChangeByPublicApiReason"
+          }
+        },
+        "required": [
+          "created_at",
+          "previous",
+          "next",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeByPublicApiReason": {
+        "description": "Why the issue state changed.",
+        "enum": [
+          "PUBLIC_API"
+        ],
+        "example": "PUBLIC_API",
+        "type": "string",
+        "x-enum-varnames": [
+          "PUBLIC_API"
+        ]
+      },
+      "IssueStateChangeByPullRequestLinkAttributes": {
+        "description": "A state change caused by a pull request linked to the issue, such as the merge of a fix.",
+        "properties": {
+          "created_at": {
+            "description": "Timestamp of the state change.",
+            "example": "2025-01-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "pull_request": {
+            "$ref": "#/components/schemas/IssueStateChangePullRequest"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IssueStateChangeByPullRequestLinkReason"
+          }
+        },
+        "required": [
+          "created_at",
+          "previous",
+          "next",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeByPullRequestLinkReason": {
+        "description": "Why the issue state changed.",
+        "enum": [
+          "PULL_REQUEST_LINK"
+        ],
+        "example": "PULL_REQUEST_LINK",
+        "type": "string",
+        "x-enum-varnames": [
+          "PULL_REQUEST_LINK"
+        ]
+      },
+      "IssueStateChangeByRegressionNaiveAttributes": {
+        "description": "A reopening made by Error Tracking because the resolved issue occurred again.",
+        "properties": {
+          "created_at": {
+            "description": "Timestamp of the state change.",
+            "example": "2025-01-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IssueStateChangeByRegressionNaiveReason"
+          },
+          "regression": {
+            "$ref": "#/components/schemas/IssueStateChangeRegression"
+          }
+        },
+        "required": [
+          "created_at",
+          "previous",
+          "next",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeByRegressionNaiveReason": {
+        "description": "Why the issue state changed.",
+        "enum": [
+          "REGRESSION_NAIVE"
+        ],
+        "example": "REGRESSION_NAIVE",
+        "type": "string",
+        "x-enum-varnames": [
+          "REGRESSION_NAIVE"
+        ]
+      },
+      "IssueStateChangeByRegressionVersionAwareAttributes": {
+        "description": "A reopening made by Error Tracking\nbecause the resolved issue occurred again, taking versions into account.",
+        "properties": {
+          "created_at": {
+            "description": "Timestamp of the state change.",
+            "example": "2025-01-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IssueStateChangeByRegressionVersionAwareReason"
+          },
+          "regression": {
+            "$ref": "#/components/schemas/IssueStateChangeRegression"
+          }
+        },
+        "required": [
+          "created_at",
+          "previous",
+          "next",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeByRegressionVersionAwareReason": {
+        "description": "Why the issue state changed.",
+        "enum": [
+          "REGRESSION_VERSION_AWARE"
+        ],
+        "example": "REGRESSION_VERSION_AWARE",
+        "type": "string",
+        "x-enum-varnames": [
+          "REGRESSION_VERSION_AWARE"
+        ]
+      },
+      "IssueStateChangeByUnknownAttributes": {
+        "description": "A state change whose reason was not recorded.",
+        "properties": {
+          "created_at": {
+            "description": "Timestamp of the state change.",
+            "example": "2025-01-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IssueStateChangeByUnknownReason"
+          }
+        },
+        "required": [
+          "created_at",
+          "previous",
+          "next",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeByUnknownReason": {
+        "description": "Why the issue state changed.",
+        "enum": [
+          "UNKNOWN"
+        ],
+        "example": "UNKNOWN",
+        "type": "string",
+        "x-enum-varnames": [
+          "UNKNOWN"
+        ]
+      },
+      "IssueStateChangeByUserAttributes": {
+        "description": "A state change made by a user in Datadog.",
+        "properties": {
+          "created_at": {
+            "description": "Timestamp of the state change.",
+            "example": "2025-01-01T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "next": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "previous": {
+            "$ref": "#/components/schemas/IssueState"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/IssueStateChangeByUserReason"
+          }
+        },
+        "required": [
+          "created_at",
+          "previous",
+          "next",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeByUserReason": {
+        "description": "Why the issue state changed.",
+        "enum": [
+          "USER"
+        ],
+        "example": "USER",
+        "type": "string",
+        "x-enum-varnames": [
+          "USER"
+        ]
+      },
+      "IssueStateChangePullRequest": {
+        "description": "The pull request event that changed the state.",
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/IssueStateChangePullRequestEvent"
+          },
+          "id": {
+            "description": "Pull request identifier.",
+            "example": "a8b0a0e0-0e0a-0e0a-0e0a-0e0a0e0a0e0a",
+            "type": "string"
+          },
+          "url": {
+            "description": "URL of the pull request.",
+            "example": "https://github.com/DataDog/example/pull/123",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "event"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangePullRequestEvent": {
+        "description": "What happened to the pull request.",
+        "enum": [
+          "linked",
+          "unlinked",
+          "merged",
+          "closed",
+          "reopened"
+        ],
+        "example": "merged",
+        "type": "string",
+        "x-enum-varnames": [
+          "LINKED",
+          "UNLINKED",
+          "MERGED",
+          "CLOSED",
+          "REOPENED"
+        ]
+      },
+      "IssueStateChangeRegression": {
+        "description": "The regression that reopened the issue.",
+        "properties": {
+          "regressed_at": {
+            "description": "Timestamp when the issue regressed.",
+            "example": "2024-01-03T08:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "regressed_at_version": {
+            "description": "Version in which the issue regressed.",
+            "example": "v2.0.0",
+            "type": "string"
+          },
+          "resolved_at": {
+            "description": "Timestamp when the issue was resolved before the regression.",
+            "example": "2024-01-01T10:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "IssueStateChangeRelationships": {
+        "description": "Relationship between the state change and other resources.",
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/IssueStateChangeAuthorRelationship"
+          }
+        },
+        "type": "object"
+      },
+      "IssueStateChangeType": {
+        "description": "Type of the object.",
+        "enum": [
+          "error_tracking_issue_state_change"
+        ],
+        "example": "error_tracking_issue_state_change",
+        "type": "string",
+        "x-enum-varnames": [
+          "ERROR_TRACKING_ISSUE_STATE_CHANGE"
+        ]
+      },
+      "IssueStateChangeWatchCondition": {
+        "description": "A leaf condition of the watch that was met. Met conditions inside `ANY` and `ALL` are listed flat,\nand a composite that was not met contributes none of its conditions.",
+        "properties": {
+          "deadline": {
+            "description": "Timestamp when the `ELAPSED_TIME` condition was met.",
+            "example": "2025-01-08T00:00:00Z",
+            "format": "date-time",
+            "type": "string"
+          },
+          "duration": {
+            "description": "Time that must elapse for the condition to be met, as a Go duration string.",
+            "example": "168h0m0s",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/IssueStateChangeWatchConditionKind"
+          },
+          "observed_count": {
+            "description": "Count observed when the condition was met, in the same unit as `threshold`.",
+            "example": 120,
+            "format": "int64",
+            "type": "integer"
+          },
+          "projection": {
+            "description": "Attributes whose distinct values `CARDINALITY` counts.",
+            "items": {
+              "description": "Attribute path.",
+              "example": "@usr.id",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "threshold": {
+            "description": "Number of occurrences, or of distinct values for `CARDINALITY`, that triggers the condition.",
+            "example": 100,
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "IssueStateChangeWatchConditionKind": {
+        "description": "Kind of the watch condition that was met.",
+        "enum": [
+          "OCCURRENCES",
+          "CARDINALITY",
+          "ELAPSED_TIME"
+        ],
+        "example": "OCCURRENCES",
+        "type": "string",
+        "x-enum-varnames": [
+          "OCCURRENCES",
+          "CARDINALITY",
+          "ELAPSED_TIME"
+        ]
+      },
       "IssueTeam": {
         "description": "A team that owns an issue.",
         "properties": {
@@ -107957,7 +108849,7 @@
         "type": "object"
       },
       "IssueUserReference": {
-        "description": "The user the issue is assigned to.",
+        "description": "A reference to a user, such as the user the issue is assigned to.",
         "properties": {
           "id": {
             "description": "User identifier.",
@@ -152240,7 +153132,7 @@
             "example": "# Overview\n\n# What Happened\n\n# Timeline\n\n# Action Items",
             "type": "string"
           },
-          "createdAt": {
+          "created": {
             "description": "When the template was created.",
             "example": "2026-01-13T17:15:53.208340Z",
             "format": "date-time",
@@ -152259,7 +153151,7 @@
           "location": {
             "$ref": "#/components/schemas/PostmortemTemplateLocation"
           },
-          "modifiedAt": {
+          "modified": {
             "description": "When the template was last modified.",
             "example": "2026-01-13T17:15:53.208340Z",
             "format": "date-time",
@@ -152276,8 +153168,8 @@
           "content",
           "is_default",
           "location",
-          "createdAt",
-          "modifiedAt"
+          "created",
+          "modified"
         ],
         "type": "object"
       },
@@ -154573,7 +155465,7 @@
         "type": "object"
       },
       "ProductAnalyticsJourneyFunnelResponseAttributes": {
-        "description": "Attributes of a journey funnel response.",
+        "description": "Attributes of a journey funnel response. `end_to_end_elapsed_time` is omitted when no entity converts, for\nexample for a one-step funnel or when conversion is 0.",
         "properties": {
           "end_to_end_conversion_rate": {
             "description": "Conversion rate from the first step to the last step.",
@@ -154592,16 +155484,14 @@
             "type": "array"
           },
           "initial_count": {
-            "description": "Number of entities that entered the funnel.",
+            "description": "Number of entities that entered the funnel. The service does not return this field. Use the `value` of\nthe first entry in `funnel_steps` only when the query counts the joined entity. For rates or other\naggregates, run a separate entity-count query to get the number of entrants.",
             "example": 1200,
             "format": "int64",
             "type": "integer"
           }
         },
         "required": [
-          "initial_count",
           "end_to_end_conversion_rate",
-          "end_to_end_elapsed_time",
           "funnel_steps"
         ],
         "type": "object"
@@ -154640,13 +155530,13 @@
         ]
       },
       "ProductAnalyticsJourneyFunnelStep": {
-        "description": "A single step of the funnel with its conversion counts and timings.",
+        "description": "A single step of the funnel with its conversion counts and timings. The last step has no\n`elapsed_time_to_next_step`, in the step and in its groups.",
         "properties": {
           "elapsed_time_to_next_step": {
             "$ref": "#/components/schemas/ProductAnalyticsElapsedTime"
           },
           "groups": {
-            "description": "Breakdown of this step by the requested group-by facets.",
+            "description": "Breakdown of this step by the requested group-by facets. The response omits this field when the query has\nno group-by.",
             "items": {
               "$ref": "#/components/schemas/ProductAnalyticsJourneyFunnelStepGroup"
             },
@@ -154658,8 +155548,8 @@
             "type": "string"
           },
           "unit": {
-            "description": "Unit of the elapsed time values.",
-            "example": "millisecond",
+            "description": "The unit of `value`, such as `session`, `user` or `%`, depending on the compute metric.",
+            "example": "session",
             "type": "string"
           },
           "value": {
@@ -154672,9 +155562,7 @@
         "required": [
           "value",
           "label",
-          "unit",
-          "elapsed_time_to_next_step",
-          "groups"
+          "unit"
         ],
         "type": "object"
       },
@@ -154711,8 +155599,7 @@
         "required": [
           "group_tags",
           "value",
-          "conversion_count",
-          "elapsed_time_to_next_step"
+          "conversion_count"
         ],
         "type": "object"
       },
@@ -154730,7 +155617,7 @@
             "$ref": "#/components/schemas/ProductAnalyticsJourneyConversionType"
           },
           "entity_columns": {
-            "description": "Attribute columns to return for each row, in addition to the identity join key and `timestamp`.",
+            "description": "Attribute columns to return for each row, in addition to the identity join key and `timestamp`.\nFor example, `@usr.id` returns the user of each session.",
             "items": {
               "description": "An attribute column to return.",
               "type": "string"
@@ -155477,7 +156364,7 @@
         ]
       },
       "ProductAnalyticsRetentionCellScope": {
-        "description": "Narrows a retention query to a single cell, at the intersection of one cohort and one return period.",
+        "description": "Narrows a retention query to a single cell, at the intersection of one cohort and one return period.\nBoth indexes are zero-based. The cohort index plus the return period index must be lower than the number of\ncohorts in the query window. For example, return period `1` of cohort `0` needs a window with at least two\ncohort intervals, such as two weeks for weekly cohorts. Otherwise, the request fails with `invalid index`.",
         "properties": {
           "cohort_target": {
             "$ref": "#/components/schemas/ProductAnalyticsRetentionCohortTarget"
@@ -155580,7 +156467,7 @@
         "type": "object"
       },
       "ProductAnalyticsRetentionComputeMetric": {
-        "description": "The retention metric to compute, either an absolute count or a rate.",
+        "description": "The retention metric to compute. Use `__dd.retention` for the number of retained entities, or\n`__dd.retention_rate` for the share of the cohort that was retained. The API rejects any other value.",
         "enum": [
           "__dd.retention",
           "__dd.retention_rate"
@@ -156016,7 +156903,7 @@
             "$ref": "#/components/schemas/ProductAnalyticsRetentionIndexTargetType"
           },
           "value": {
-            "description": "Zero-based index of the targeted cohort or return period.",
+            "description": "Zero-based index of the targeted cohort or return period. It must be lower than the number of cohorts\nin the query window, which is the number of cohort intervals that start between `from` and `to`.",
             "example": 0,
             "format": "int64",
             "minimum": 0,
@@ -156388,7 +157275,7 @@
         ]
       },
       "ProductAnalyticsSankeyDefinition": {
-        "description": "The shape of the Sankey diagram, expressed as the facets to flow between and how many steps to show.",
+        "description": "The shape of the Sankey diagram: the step it is anchored on and how many steps to show.\nSet at most one of `source` or `target` to a step, and send the other one as an empty string.\nSetting both returns `Invalid Sankey Mode`. Leaving both empty starts the diagram from any view.\nEach column of the diagram lists view names.",
         "properties": {
           "entries_per_step": {
             "description": "Maximum number of nodes to keep in each column. Remaining values are rolled up into an\naggregated node. Omit it, or send `0`, to use the default of `5`.",
@@ -156407,13 +157294,13 @@
             "type": "integer"
           },
           "source": {
-            "description": "Facet forming the first column of the diagram.",
-            "example": "@view.name",
+            "description": "The step the diagram starts from. The diagram shows where sessions go after it.\nIt is a value, not a facet name: use a view name such as `/logs`, or a query matching one view\nsuch as `@type:view @view.name:\"/logs\"`. Do not send `@view.name`.\nSend an empty string when `target` is set.",
+            "example": "@type:view @view.name:\"/logs\"",
             "type": "string"
           },
           "target": {
-            "description": "Facet forming the last column of the diagram.",
-            "example": "@view.name",
+            "description": "The step the diagram ends at. The diagram shows the paths sessions take to reach it.\nIt takes the same values as `source`. Send an empty string when `source` is set.",
+            "example": "",
             "type": "string"
           }
         },
@@ -156578,6 +157465,9 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/ProductAnalyticsSankeyResponseData"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ProductAnalyticsSankeyResponseMeta"
           }
         },
         "required": [
@@ -156625,6 +157515,24 @@
           "type",
           "attributes"
         ],
+        "type": "object"
+      },
+      "ProductAnalyticsSankeyResponseMeta": {
+        "description": "Metadata for a Sankey diagram response.",
+        "properties": {
+          "auto_sampled": {
+            "description": "Present and `true` when the service sampled the sessions and scaled up the counts. Treat the counts as\nestimates when it is set.",
+            "example": true,
+            "type": "boolean"
+          },
+          "request_id": {
+            "description": "Unique identifier of the query.",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProductAnalyticsResponseMetaStatus"
+          }
+        },
         "type": "object"
       },
       "ProductAnalyticsSankeyResponseType": {
@@ -158070,7 +158978,7 @@
             "type": "integer"
           },
           "query": {
-            "description": "Filter expression using account attribute conditions to narrow results.",
+            "description": "Filter expression using account attribute conditions to narrow results.\nTo filter timestamp attributes such as `first_seen`, use Unix timestamps in milliseconds, such as\n`first_seen:>=1793750400000` or `first_seen:[1793750400000 TO 1794355200000]`. You can also use offsets in\nmilliseconds relative to now, such as `first_seen:[-604800000 TO 0]` for the last 7 days. A range needs an\nupper bound. Date strings such as `2026-10-26T00:00:00Z` are not supported because their colons break the\nquery syntax.",
             "type": "string"
           },
           "select_columns": {
@@ -158125,22 +159033,21 @@
               "event_query": {
                 "query": "@type:view AND @view.loading_time:>3000 AND @application.name:ecommerce-platform",
                 "time_frame": {
-                  "end": 1761309676,
-                  "start": 1760100076
+                  "end": 1761309676000,
+                  "start": 1760100076000
                 }
               },
               "include_row_count": true,
               "limit": 25,
-              "query": "user_org_id:5001 AND first_country_code:US AND first_browser_name:Chrome",
+              "query": "first_country_code:US AND first_browser_name:Chrome",
               "select_columns": [
                 "user_id",
                 "user_email",
+                "user_name",
+                "first_seen",
+                "last_seen",
                 "first_country_code",
-                "first_browser_name",
-                "events_count",
-                "session_count",
-                "error_count",
-                "avg_loading_time"
+                "first_browser_name"
               ]
             },
             "id": "query_event_filtered_users_request",
@@ -158189,11 +159096,11 @@
             "type": "integer"
           },
           "query": {
-            "description": "Filter expression using user attribute conditions to narrow results.",
+            "description": "Filter expression on user profile attributes, such as `first_country_code:US`.\nIt uses the same attribute names as `select_columns`.\nTo filter timestamp attributes such as `first_seen` or `last_seen`, use Unix timestamps in milliseconds,\nsuch as `first_seen:>=1793750400000` or `first_seen:[1793750400000 TO 1794355200000]`. You can also use\noffsets in milliseconds relative to now, such as `first_seen:[-604800000 TO 0]` for the last 7 days. A range\nneeds an upper bound. Date strings such as `2026-10-26T00:00:00Z` are not supported because their colons\nbreak the query syntax.",
             "type": "string"
           },
           "select_columns": {
-            "description": "List of user attribute column names to include in the response.",
+            "description": "User profile attribute names to include in the response, such as `user_id`, `user_email`, `user_name`,\n`first_seen`, `last_seen`, or `first_country_code`. These are profile attributes, not event facets or\ncomputed metrics. An unknown name returns a 400 error. Use the Get mapping endpoint with entity `users` to\nlist the attributes available in your organization. Omit `select_columns` to return every attribute.",
             "items": {
               "description": "Name of a user attribute column to include in the response.",
               "type": "string"
@@ -158217,15 +159124,15 @@
         "type": "object"
       },
       "QueryEventFilteredUsersRequestDataAttributesEventQueryTimeFrame": {
-        "description": "The time window defining the start and end of the event query period as Unix timestamps.",
+        "description": "The time window of the event query, as Unix timestamps in milliseconds.",
         "properties": {
           "end": {
-            "description": "End of the time frame as a Unix timestamp in seconds.",
+            "description": "End of the time frame as a Unix timestamp in milliseconds. `0` means now.",
             "format": "int64",
             "type": "integer"
           },
           "start": {
-            "description": "Start of the time frame as a Unix timestamp in seconds.",
+            "description": "Start of the time frame as a Unix timestamp in milliseconds. It must not be after `end`.",
             "format": "int64",
             "type": "integer"
           }
@@ -158445,7 +159352,7 @@
             "type": "integer"
           },
           "query": {
-            "description": "Filter expression using user attribute conditions to narrow results.",
+            "description": "Filter expression using user attribute conditions to narrow results.\nTo filter timestamp attributes such as `first_seen` or `last_seen`, use Unix timestamps in milliseconds,\nsuch as `first_seen:>=1793750400000` or `first_seen:[1793750400000 TO 1794355200000]`. You can also use\noffsets in milliseconds relative to now, such as `first_seen:[-604800000 TO 0]` for the last 7 days. A range\nneeds an upper bound. Date strings such as `2026-10-26T00:00:00Z` are not supported because their colons\nbreak the query syntax.",
             "type": "string"
           },
           "select_columns": {
@@ -158545,7 +159452,7 @@
         "description": "The object sent with the request to retrieve aggregation buckets of RUM events from your organization.\n`filter.indexes` is not supported and is ignored.",
         "properties": {
           "compute": {
-            "description": "The list of metrics or timeseries to compute for the retrieved buckets.",
+            "description": "The list of metrics or timeseries to compute for the retrieved buckets. All compute rules must have the same `type`. The API rejects requests that mix `total` and `timeseries` rules.",
             "items": {
               "$ref": "#/components/schemas/RUMCompute"
             },
@@ -158574,7 +159481,8 @@
         "description": "A sort rule.",
         "example": {
           "aggregation": "count",
-          "order": "asc"
+          "order": "asc",
+          "type": "measure"
         },
         "properties": {
           "aggregation": {
@@ -158596,7 +159504,7 @@
       },
       "RUMAggregateSortType": {
         "default": "alphabetical",
-        "description": "The type of sorting algorithm. `alphabetical` sorts buckets by the facet value. `measure` sorts them by a computed aggregation.",
+        "description": "The type of sorting algorithm. `alphabetical` sorts buckets by the facet value, while `measure` sorts them by a computed aggregation. A sort that sets `aggregation` or `metric` must use `measure`.",
         "enum": [
           "alphabetical",
           "measure"
@@ -162215,21 +163123,32 @@
         "type": "object"
       },
       "RemediationGroupAttributes": {
-        "description": "Attributes of a remediation group. Each group includes one kind object, depending on its grouping definition.",
+        "description": "Attributes of a remediation group. Each group includes one remediation kind object, `package_update` or\n`image_update`, depending on its grouping definition.",
         "properties": {
+          "assignee_id": {
+            "description": "UUID of the user assigned to the group's case. Omitted when the group has no case or no assignee.",
+            "example": "6a1f0c3e-8b2d-4e5f-9a7c-1d2e3f4a5b6c",
+            "type": "string"
+          },
           "findings": {
             "$ref": "#/components/schemas/RemediationGroupFindings"
           },
           "grouping_definition_id": {
-            "description": "Grouping definition that formed the group, such as `sca.package_update`.",
+            "description": "Grouping definition that formed the group: `sca.package_update` or `cloudvm.image_update`.",
             "example": "sca.package_update",
             "type": "string"
+          },
+          "image_update": {
+            "$ref": "#/components/schemas/RemediationGroupImageUpdate"
           },
           "owners": {
             "$ref": "#/components/schemas/RemediationGroupOwners"
           },
           "package_update": {
             "$ref": "#/components/schemas/RemediationGroupPackageUpdate"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RemediationGroupStatus"
           },
           "title": {
             "description": "Title of the group, which describes the change to make.",
@@ -162240,6 +163159,7 @@
         "required": [
           "grouping_definition_id",
           "title",
+          "status",
           "findings",
           "owners"
         ],
@@ -162305,22 +163225,29 @@
       "RemediationGroupFindingType": {
         "description": "Value of the findings' `@finding_type` attribute that a grouping definition covers.",
         "enum": [
-          "library_vulnerability"
+          "library_vulnerability",
+          "host_and_container_vulnerability"
         ],
         "example": "library_vulnerability",
         "type": "string",
         "x-enum-varnames": [
-          "LIBRARY_VULNERABILITY"
+          "LIBRARY_VULNERABILITY",
+          "HOST_AND_CONTAINER_VULNERABILITY"
         ]
       },
       "RemediationGroupFindings": {
-        "description": "Counts of the group's open findings. The counts include every finding in the group, including findings that\ndon't match `filter[query]`.",
+        "description": "The group's findings details.",
         "properties": {
           "by_severity": {
             "$ref": "#/components/schemas/RemediationGroupFindingsBySeverity"
           },
+          "query": {
+            "description": "Query that selects exactly the findings that the counts cover, to use with the\n[search security findings endpoint](https://docs.datadoghq.com/api/latest/security-monitoring/#search-security-findings).\nIt contains the grouping definition's search, the `@finding_type` it covers, and one exact term for each\nfield that identifies the group, such as `repository_id`, `ecosystem`, and `package_name` for\n`package_update`. It searches for `@status:auto_closed` findings when the counts are of auto-closed\nfindings. For `cloudvm.image_update`, it matches findings with no `@git.repository_id` when\n`repository_id` is `unknown`, and matches `grouping_location` against `@code_location.filename`, or\nagainst `@container_image.repository` for findings with no file.",
+            "example": "@package.dependency_type:direct @remediation.is_available:true @advisory.type:component_with_known_vulnerability -@git.is_default_branch:false @status:open @git.repository_id:* @remediation.recommended.name:* @package.declaration.block.filename:* @finding_type:(library_vulnerability) @git.repository_id:\"github.com/acme/api\" @vulnerability.stack.ecosystem:\"npm\" @remediation.recommended.name:\"lodash\"",
+            "type": "string"
+          },
           "total": {
-            "description": "Number of open findings in the group.",
+            "description": "Number of findings in the group.",
             "example": 12,
             "format": "int64",
             "type": "integer"
@@ -162328,7 +163255,8 @@
         },
         "required": [
           "total",
-          "by_severity"
+          "by_severity",
+          "query"
         ],
         "type": "object"
       },
@@ -162386,6 +163314,70 @@
           "info",
           "none",
           "unknown"
+        ],
+        "type": "object"
+      },
+      "RemediationGroupImageUpdate": {
+        "description": "A container image, base image, or package to upgrade, for a group of host and container vulnerabilities\n(`cloudvm.image_update`). The group gathers the open vulnerabilities of running production images that have\na fix available, and groups them by `repository_id`, `grouping_location`, `remediation_kind`, and `action`.",
+        "properties": {
+          "action": {
+            "description": "Name of the container image, base image, or package to upgrade. The value comes from the first of these\nattributes that the findings have: `@remediation.container_image.latest_major.name`,\n`@remediation.base_image.latest_major.name`, or `@remediation.recommended.name`.",
+            "example": "alpine",
+            "type": "string"
+          },
+          "advisory_count": {
+            "description": "Number of distinct values of `@advisory.id` across the group's findings.",
+            "example": 25,
+            "format": "int64",
+            "type": "integer"
+          },
+          "exploitable_cve_count": {
+            "description": "Number of distinct values of `@advisory.id` across the group's findings that have\n`@risk.has_exploit_available` set to `true`.",
+            "example": 2,
+            "format": "int64",
+            "type": "integer"
+          },
+          "file_count": {
+            "description": "Number of distinct values of `@code_location.filename` across the group's findings. The count is 0 when\n`grouping_location` is an image repository.",
+            "example": 1,
+            "format": "int64",
+            "type": "integer"
+          },
+          "grouping_location": {
+            "description": "File that contains the findings, from their `@code_location.filename` attribute. When no file is known,\nthe value is the findings' `@container_image.repository`, which is the image reference without its\nregistry and digest. The same image pulled from different registries or at different digests is in one\ngroup. Findings that have neither attribute are not in any group.",
+            "example": "Dockerfile",
+            "type": "string"
+          },
+          "location_is_filename": {
+            "description": "Whether `grouping_location` is a `@code_location.filename` rather than a `@container_image.repository`.",
+            "example": true,
+            "type": "boolean"
+          },
+          "remediation_kind": {
+            "description": "Kind of upgrade: `image_update` when the findings have a `@remediation.container_image.latest_major.name`,\n`base_image_bump` when they have `@vulnerability.is_inherited_from_base_image` set to `true`, and\n`package_update` otherwise.",
+            "example": "image_update",
+            "type": "string"
+          },
+          "repository_id": {
+            "description": "Repository of the findings, from their `@git.repository_id` attribute. The value is `unknown` when the\nfindings have no repository, so findings without a repository share a group when their\n`grouping_location`, `remediation_kind`, and `action` match.",
+            "example": "github.com/acme/api",
+            "type": "string"
+          },
+          "target_version": {
+            "description": "Version to upgrade to: the `@remediation.container_image.latest_major.tag` or\n`@remediation.base_image.latest_major.tag` of the image in `action`, or else the highest\n`@remediation.recommended.version` across the group's findings. Omitted when no version is recommended\nor when the recommended versions can't be ordered.",
+            "example": "3.20.3",
+            "type": "string"
+          }
+        },
+        "required": [
+          "repository_id",
+          "grouping_location",
+          "location_is_filename",
+          "remediation_kind",
+          "action",
+          "advisory_count",
+          "exploitable_cve_count",
+          "file_count"
         ],
         "type": "object"
       },
@@ -162506,6 +163498,23 @@
           "case"
         ],
         "type": "object"
+      },
+      "RemediationGroupStatus": {
+        "description": "Status of the remediation group: `triage` when the group has no case, or `open`, `in_progress`, or `closed`,\nfollowing the status of its case.",
+        "enum": [
+          "triage",
+          "open",
+          "in_progress",
+          "closed"
+        ],
+        "example": "in_progress",
+        "type": "string",
+        "x-enum-varnames": [
+          "TRIAGE",
+          "OPEN",
+          "IN_PROGRESS",
+          "CLOSED"
+        ]
       },
       "RemediationGroupType": {
         "default": "remediation_groups",
@@ -221838,6 +222847,8 @@
               "data_observability_catalog_write": "Create, update, and delete Data Observability catalog resources and manage owners.",
               "data_scanner_read": "View Data Scanner configurations.",
               "data_scanner_write": "Edit Data Scanner configurations.",
+              "dem_journey_read": "List and view DEM Journeys.",
+              "dem_journey_write": "Create, edit and delete DEM Journeys.",
               "embeddable_graphs_share": "Generate public links to share embeddable graphs externally.",
               "error_tracking_read": "Read Error Tracking data.",
               "error_tracking_write": "Edit Error Tracking issues.",
@@ -249459,7 +250470,7 @@
         ]
       },
       "patch": {
-        "description": "Update the status of an Google Cloud Usage Cost config (active/archived).",
+        "description": "Update the status of a Google Cloud Usage Cost config (active or archived), or its committed use discount (CUD) metadata export. To set CUD metadata, send `cud_metadata_config` with `is_enabled: true`. To turn the CUD metadata export off, send an empty `cud_metadata_config` object with `is_enabled: true`. A CUD metadata update does not change the account status. `cud_metadata_config` is not available on the Government sites (US1-FED and US2-FED).",
         "operationId": "UpdateCostGCPUsageCostConfig",
         "parameters": [
           {
@@ -256807,6 +257818,17 @@
             "$ref": "#/components/responses/TooManyRequestsResponse"
           }
         },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "dem_journey_write"
+            ]
+          }
+        ],
         "summary": "Create a DEM journey",
         "tags": [
           "DEM"
@@ -256814,7 +257836,7 @@
         "x-permission": {
           "operator": "OR",
           "permissions": [
-            "synthetics_write"
+            "dem_journey_write"
           ]
         }
       }
@@ -256853,6 +257875,17 @@
             "$ref": "#/components/responses/TooManyRequestsResponse"
           }
         },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "dem_journey_write"
+            ]
+          }
+        ],
         "summary": "Delete an ignored inferred DEM journey",
         "tags": [
           "DEM"
@@ -256860,7 +257893,7 @@
         "x-permission": {
           "operator": "OR",
           "permissions": [
-            "synthetics_write"
+            "dem_journey_write"
           ]
         }
       }
@@ -257060,6 +258093,17 @@
             "$ref": "#/components/responses/TooManyRequestsResponse"
           }
         },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "dem_journey_read"
+            ]
+          }
+        ],
         "summary": "Search inferred DEM journeys",
         "tags": [
           "DEM"
@@ -257067,7 +258111,7 @@
         "x-permission": {
           "operator": "OR",
           "permissions": [
-            "synthetics_read"
+            "dem_journey_read"
           ]
         }
       }
@@ -257106,6 +258150,17 @@
             "$ref": "#/components/responses/TooManyRequestsResponse"
           }
         },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "dem_journey_write"
+            ]
+          }
+        ],
         "summary": "Ignore an inferred DEM journey",
         "tags": [
           "DEM"
@@ -257113,7 +258168,7 @@
         "x-permission": {
           "operator": "OR",
           "permissions": [
-            "synthetics_write"
+            "dem_journey_write"
           ]
         }
       }
@@ -257266,6 +258321,17 @@
             "$ref": "#/components/responses/TooManyRequestsResponse"
           }
         },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "dem_journey_read"
+            ]
+          }
+        ],
         "summary": "Search DEM journeys",
         "tags": [
           "DEM"
@@ -257273,7 +258339,7 @@
         "x-permission": {
           "operator": "OR",
           "permissions": [
-            "synthetics_read"
+            "dem_journey_read"
           ]
         }
       }
@@ -257393,6 +258459,17 @@
             "$ref": "#/components/responses/TooManyRequestsResponse"
           }
         },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "dem_journey_read"
+            ]
+          }
+        ],
         "summary": "Batch get DEM journeys by test suite IDs",
         "tags": [
           "DEM"
@@ -257400,7 +258477,7 @@
         "x-permission": {
           "operator": "OR",
           "permissions": [
-            "synthetics_read"
+            "dem_journey_read"
           ]
         }
       }
@@ -257439,6 +258516,17 @@
             "$ref": "#/components/responses/TooManyRequestsResponse"
           }
         },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "dem_journey_write"
+            ]
+          }
+        ],
         "summary": "Delete a DEM journey variant",
         "tags": [
           "DEM"
@@ -257446,7 +258534,7 @@
         "x-permission": {
           "operator": "OR",
           "permissions": [
-            "synthetics_write"
+            "dem_journey_write"
           ]
         }
       },
@@ -257573,6 +258661,17 @@
             "$ref": "#/components/responses/TooManyRequestsResponse"
           }
         },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "dem_journey_write"
+            ]
+          }
+        ],
         "summary": "Update a DEM journey variant",
         "tags": [
           "DEM"
@@ -257580,7 +258679,7 @@
         "x-permission": {
           "operator": "OR",
           "permissions": [
-            "synthetics_write"
+            "dem_journey_write"
           ]
         }
       }
@@ -257619,6 +258718,17 @@
             "$ref": "#/components/responses/TooManyRequestsResponse"
           }
         },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "dem_journey_write"
+            ]
+          }
+        ],
         "summary": "Delete a DEM journey",
         "tags": [
           "DEM"
@@ -257626,7 +258736,7 @@
         "x-permission": {
           "operator": "OR",
           "permissions": [
-            "synthetics_write"
+            "dem_journey_write"
           ]
         }
       },
@@ -257719,6 +258829,17 @@
             "$ref": "#/components/responses/TooManyRequestsResponse"
           }
         },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "dem_journey_read"
+            ]
+          }
+        ],
         "summary": "Get a DEM journey",
         "tags": [
           "DEM"
@@ -257726,7 +258847,7 @@
         "x-permission": {
           "operator": "OR",
           "permissions": [
-            "synthetics_read"
+            "dem_journey_read"
           ]
         }
       },
@@ -257870,6 +258991,17 @@
             "$ref": "#/components/responses/TooManyRequestsResponse"
           }
         },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "dem_journey_write"
+            ]
+          }
+        ],
         "summary": "Update a DEM journey",
         "tags": [
           "DEM"
@@ -257877,7 +259009,7 @@
         "x-permission": {
           "operator": "OR",
           "permissions": [
-            "synthetics_write"
+            "dem_journey_write"
           ]
         }
       }
@@ -257948,6 +259080,17 @@
             "$ref": "#/components/responses/TooManyRequestsResponse"
           }
         },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "dem_journey_read"
+            ]
+          }
+        ],
         "summary": "Get recommended tests for a DEM journey",
         "tags": [
           "DEM"
@@ -257955,7 +259098,7 @@
         "x-permission": {
           "operator": "OR",
           "permissions": [
-            "synthetics_read"
+            "dem_journey_read"
           ]
         }
       }
@@ -258084,6 +259227,17 @@
             "$ref": "#/components/responses/TooManyRequestsResponse"
           }
         },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "dem_journey_write"
+            ]
+          }
+        ],
         "summary": "Create a DEM journey variant",
         "tags": [
           "DEM"
@@ -258091,7 +259245,7 @@
         "x-permission": {
           "operator": "OR",
           "permissions": [
-            "synthetics_write"
+            "dem_journey_write"
           ]
         }
       }
@@ -258174,13 +259328,26 @@
             "$ref": "#/components/responses/TooManyRequestsResponse"
           }
         },
+        "security": [
+          {
+            "apiKeyAuth": [],
+            "appKeyAuth": []
+          },
+          {
+            "AuthZ": [
+              "dem_journey_write",
+              "synthetics_write"
+            ]
+          }
+        ],
         "summary": "Create a test suite for a DEM journey",
         "tags": [
           "DEM"
         ],
         "x-permission": {
-          "operator": "OR",
+          "operator": "AND",
           "permissions": [
+            "dem_journey_write",
             "synthetics_write"
           ]
         }
@@ -262735,7 +263902,10 @@
                       "data": [
                         {
                           "attributes": {
+                            "host": "example-host",
                             "message": "Test event",
+                            "service": "example-service",
+                            "status": "info",
                             "tags": [
                               "env:prod"
                             ],
@@ -263149,7 +264319,10 @@
                       "data": [
                         {
                           "attributes": {
+                            "host": "example-host",
                             "message": "Test event",
+                            "service": "example-service",
+                            "status": "info",
                             "tags": [
                               "env:prod"
                             ],
@@ -285221,10 +286394,10 @@
                         {
                           "attributes": {
                             "content": "# Overview\n\n# What Happened\n\n# Timeline\n\n# Action Items",
-                            "createdAt": "2024-01-01T00:00:00+00:00",
+                            "created": "2024-01-01T00:00:00+00:00",
                             "is_default": "2024-01-01T00:00:00+00:00",
                             "location": "datadog_notebooks",
-                            "modifiedAt": "2024-01-01T00:00:00+00:00",
+                            "modified": "2024-01-01T00:00:00+00:00",
                             "name": "Standard Postmortem Template"
                           },
                           "id": "00000000-0000-0000-0000-000000000001",
@@ -285313,10 +286486,10 @@
                       "data": {
                         "attributes": {
                           "content": "# Overview\n\n# What Happened\n\n# Timeline\n\n# Action Items",
-                          "createdAt": "2024-01-01T00:00:00+00:00",
+                          "created": "2024-01-01T00:00:00+00:00",
                           "is_default": null,
                           "location": "datadog_notebooks",
-                          "modifiedAt": "2024-01-01T00:00:00+00:00",
+                          "modified": "2024-01-01T00:00:00+00:00",
                           "name": "Standard Postmortem Template"
                         },
                         "id": "00000000-0000-0000-0000-000000000002",
@@ -285432,10 +286605,10 @@
                       "data": {
                         "attributes": {
                           "content": "# Overview\n\n# What Happened\n\n# Timeline\n\n# Action Items",
-                          "createdAt": "2024-01-01T00:00:00+00:00",
+                          "created": "2024-01-01T00:00:00+00:00",
                           "is_default": null,
                           "location": "datadog_notebooks",
-                          "modifiedAt": "2024-01-01T00:00:00+00:00",
+                          "modified": "2024-01-01T00:00:00+00:00",
                           "name": "Standard Postmortem Template"
                         },
                         "id": "00000000-0000-0000-0000-000000000003",
@@ -285530,10 +286703,10 @@
                       "data": {
                         "attributes": {
                           "content": "# Overview\n\n# What Happened\n\n# Timeline\n\n# Action Items",
-                          "createdAt": "2024-01-01T00:00:00+00:00",
+                          "created": "2024-01-01T00:00:00+00:00",
                           "is_default": null,
                           "location": "datadog_notebooks",
-                          "modifiedAt": "2024-01-01T00:00:00+00:00",
+                          "modified": "2024-01-01T00:00:00+00:00",
                           "name": "Standard Postmortem Template"
                         },
                         "id": "00000000-0000-0000-0000-000000000004",
@@ -314437,7 +315610,7 @@
         "x-unstable": "**Note**: This endpoint is in preview and is subject to change.\nIf you have any feedback, contact [Datadog support](https://docs.datadoghq.com/help/)."
       },
       "post": {
-        "description": "Start a search over the logs stored in an archive.\n\nWithout a `rehydration` object, the search only scans the archive and reports how much data\nmatched. With one, the matched logs are also indexed into a retained historical view, which\nrequires the `logs_write_historical_view` permission.",
+        "description": "Start a search over the logs stored in an archive.\n\nWithout a `rehydration` object, the search only scans the archive and reports how much data\nmatched. With one, the matched logs are also indexed into a retained historical view, which\nrequires the `logs_write_historical_view` permission.\n\nThe public API does not provide a scan-size estimate before creating an Archive Search.\nAfter the search completes, use the [Get an Archive Search][1]\nendpoint to retrieve the final `bytes_scanned` and `events_scanned` totals, which report the actual data scanned.\n\n[1]: https://docs.datadoghq.com/api/latest/logs-archive-searches/get-an-archive-search/",
         "operationId": "CreateArchiveSearch",
         "requestBody": {
           "content": {
@@ -338610,7 +339783,7 @@
     },
     "/api/v2/product-analytics/journey/list": {
       "post": {
-        "description": "Return the individual sessions that reached, or dropped off at, a given step of the journey.\nEach row contains the identity join key, the event timestamp, and the columns requested\nin `entity_columns`.",
+        "description": "Return the individual sessions that reached, or dropped off at, a given step of the journey.\nEach row contains the identity join key, the event timestamp, and the columns requested\nin `entity_columns`.\nThis endpoint lists only sessions. Omit `query.search.join_keys`, or set its `primary` to `@session.id`.\nAny other primary join key, such as `@usr.id`, returns a 400 error.\nTo get the users behind the sessions, add `@usr.id` or `@usr.email` to `entity_columns`.",
         "operationId": "QueryProductAnalyticsJourneyList",
         "requestBody": {
           "content": {
@@ -339026,7 +340199,7 @@
     },
     "/api/v2/product-analytics/retention/list": {
       "post": {
-        "description": "List the individual users or accounts counted in one cell of the retention grid.\nSet `computation_scope` to the cohort and return period you want to examine.",
+        "description": "List the individual users or accounts counted in one cell of the retention grid.\nSet `computation_scope` to the cohort and return period you want to examine.\nIndexes are zero-based, and the cohort index plus the return period index must be lower than the number of\ncohorts between `from` and `to`. Make the window long enough to contain the return period you ask for.",
         "operationId": "QueryProductAnalyticsRetentionList",
         "requestBody": {
           "content": {
@@ -339036,7 +340209,7 @@
                   "value": {
                     "data": {
                       "attributes": {
-                        "from": 1756425600000,
+                        "from": 1756684800000,
                         "query": {
                           "columns": [
                             {
@@ -339077,7 +340250,7 @@
                             "return_condition": "conversion_on_or_after"
                           }
                         },
-                        "to": 1756857600000
+                        "to": 1759104000000
                       },
                       "type": "retention_list_request"
                     }
@@ -339364,7 +340537,7 @@
     },
     "/api/v2/product-analytics/sankey": {
       "post": {
-        "description": "Compute a Sankey diagram of how sessions flow between the values of two facets,\nshowing where users continue and where they drop off at each step.",
+        "description": "Compute a Sankey diagram of how sessions flow from or to one view,\nshowing where users continue and where they drop off at each step.\nSet either `definition.source` or `definition.target`, and send the other one as an empty string.",
         "operationId": "QueryProductAnalyticsSankey",
         "requestBody": {
           "content": {
@@ -339377,8 +340550,8 @@
                         "definition": {
                           "entries_per_step": 10,
                           "number_of_steps": 3,
-                          "source": "@view.name",
-                          "target": "@view.name"
+                          "source": "@type:view @view.name:\"/logs\"",
+                          "target": ""
                         },
                         "search": {
                           "query": "@type:view"
@@ -339452,7 +340625,7 @@
     },
     "/api/v2/product-analytics/users/event_filtered_query": {
       "post": {
-        "description": "Query users filtered by both user properties and event platform data",
+        "description": "Query users filtered by both user properties and event platform data.\n`event_query.query` selects users who have matching events in `event_query.time_frame`, which is in\nmilliseconds.\n`query` and `select_columns` use user profile attribute names, not event facets.",
         "operationId": "QueryEventFilteredUsers",
         "requestBody": {
           "content": {
@@ -339465,22 +340638,21 @@
                         "event_query": {
                           "query": "@type:view AND @view.loading_time:>3000 AND @application.name:ecommerce-platform",
                           "time_frame": {
-                            "end": 1761309676,
-                            "start": 1760100076
+                            "end": 1761309676000,
+                            "start": 1760100076000
                           }
                         },
                         "include_row_count": true,
                         "limit": 25,
-                        "query": "user_org_id:5001 AND first_country_code:US AND first_browser_name:Chrome",
+                        "query": "first_country_code:US AND first_browser_name:Chrome",
                         "select_columns": [
                           "user_id",
                           "user_email",
+                          "user_name",
+                          "first_seen",
+                          "last_seen",
                           "first_country_code",
-                          "first_browser_name",
-                          "events_count",
-                          "session_count",
-                          "error_count",
-                          "avg_loading_time"
+                          "first_browser_name"
                         ]
                       },
                       "id": "query_event_filtered_users_request",
@@ -339746,7 +340918,7 @@
     },
     "/api/v2/product-analytics/users/{user_id}": {
       "delete": {
-        "description": "Delete a Product Analytics user profile.\nDeletion is asynchronous: the request is accepted and the profile is removed shortly after, usually within a few minutes.\nThis only deletes the user profile. To delete the RUM events of the user, use the RUM data deletion API.",
+        "description": "Delete a Product Analytics user profile.\nDeletion is asynchronous: Datadog accepts the request and removes the profile shortly after, usually within a\nfew minutes.\nThis only deletes the user profile. To delete the RUM events of the user, use the RUM data deletion API.",
         "operationId": "DeleteUserProfile",
         "parameters": [
           {
@@ -349954,7 +351126,8 @@
                         },
                         "sort": {
                           "aggregation": "count",
-                          "order": "asc"
+                          "order": "asc",
+                          "type": "measure"
                         }
                       }
                     ],
@@ -350162,9 +351335,6 @@
             },
             "description": "Bad Request"
           },
-          "404": {
-            "$ref": "#/components/responses/NotFoundResponse"
-          },
           "429": {
             "$ref": "#/components/responses/TooManyRequestsResponse"
           }
@@ -350259,16 +351429,6 @@
               }
             },
             "description": "Forbidden"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequestsResponse"
@@ -353393,16 +354553,6 @@
               }
             },
             "description": "Not Found. One or more mappings requested for removal do not exist."
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict. One or more mappings requested for creation already exist."
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequestsResponse"
@@ -367264,7 +368414,7 @@
     },
     "/api/v2/security/remediation_groups": {
       "get": {
-        "description": "Search the remediation groups of your organization. A remediation group gathers the open security findings\nthat one change fixes, such as updating a package in a repository.\n\nEach group comes from a grouping definition, which sets the finding type it covers and the kind object the\ngroup returns:\n\n| Grouping definition  | Finding type            | Kind object      |\n| -------------------- | ----------------------- | ---------------- |\n| `sca.package_update` | `library_vulnerability` | `package_update` |\n\nGroups are computed from the attributes of security findings, described in the\n[security findings schema](https://docs.datadoghq.com/security/guide/findings-schema/). The description of\neach kind object lists the findings its grouping definition reads and the attribute each field comes from.\n\nThe search includes all open findings, regardless of when they were first detected.\n\nThis endpoint requires the `cases_read` permission and either the `security_monitoring_findings_read` or\n`appsec_vm_read` permission.",
+        "description": "Search the remediation groups of your organization. A remediation group gathers the open security findings\nthat one change fixes, such as updating a package in a repository or upgrading an image.\n\nEach group comes from a grouping definition, which sets the finding type it covers and the remediation kind\nobject the group returns:\n\n| Grouping definition    | Finding type                       | Remediation kind object |\n| ---------------------- | ---------------------------------- | ----------------------- |\n| `sca.package_update`   | `library_vulnerability`            | `package_update`        |\n| `cloudvm.image_update` | `host_and_container_vulnerability` | `image_update`          |\n\nGroups are computed from the attributes of security findings, described in the\n[security findings schema](https://docs.datadoghq.com/security/guide/findings-schema/). The description of\neach remediation kind object lists the findings its grouping definition reads and the attribute each field\ncomes from.\n\nFor a closed group with no open findings, the counts and query cover its auto-closed findings.\n\nIn addition to one of the permissions listed below, this endpoint requires the `cases_read` permission.",
         "operationId": "SearchRemediationGroups",
         "parameters": [
           {
@@ -367293,7 +368443,40 @@
             }
           },
           {
-            "description": "Comma-separated list of sort fields. Prefix a field with `-` to sort in descending order.\n`findings.by_severity` sorts by the critical count, then high, medium, low, info, none, and unknown.\n`findings.total` sorts by the total finding count. By default, groups are sorted by critical count,\nthen high count, then total finding count, all in descending order.",
+            "description": "Returns only groups with this status. To match more than one status, repeat the parameter. Without it,\ngroups of every status are returned. A closed group with neither open nor auto-closed findings is\nreturned with zero counts, unless the request has `filter[query]`.",
+            "example": [
+              "triage",
+              "open"
+            ],
+            "in": "query",
+            "name": "filter[status]",
+            "required": false,
+            "schema": {
+              "items": {
+                "$ref": "#/components/schemas/RemediationGroupStatus"
+              },
+              "type": "array"
+            }
+          },
+          {
+            "description": "Returns only groups whose case is assigned to this user, given as a user UUID. `unassigned` returns the\ngroups whose case has no assignee and the groups with no case. To match more than one assignee, repeat\nthe parameter, with at most 50 distinct values.",
+            "example": [
+              "6a1f0c3e-8b2d-4e5f-9a7c-1d2e3f4a5b6c",
+              "unassigned"
+            ],
+            "in": "query",
+            "name": "filter[assignee_id]",
+            "required": false,
+            "schema": {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 50,
+              "type": "array"
+            }
+          },
+          {
+            "description": "Comma-separated list of sort fields. Prefix a field with `-` to sort in descending order.\n`findings.by_severity` sorts by the critical count, then high, medium, low, info, none, and unknown.\n`findings.total` sorts by the total finding count. By default, groups are sorted by critical count,\nthen high count, then total finding count, all in descending order. Closed groups with no open findings\ncome after the other groups, the group whose case changed most recently first.",
             "example": "-findings.by_severity,-findings.total",
             "in": "query",
             "name": "sort",
@@ -367345,12 +368528,79 @@
             "content": {
               "application/json": {
                 "examples": {
+                  "cloud_vm_group_without_case": {
+                    "summary": "A host and container vulnerability group without a case",
+                    "value": {
+                      "data": [
+                        {
+                          "attributes": {
+                            "findings": {
+                              "by_severity": {
+                                "critical": 1,
+                                "high": 9,
+                                "info": 0,
+                                "low": 10,
+                                "medium": 20,
+                                "none": 0,
+                                "unknown": 0
+                              },
+                              "query": "@status:open @remediation.is_available:true @risk.is_production:true @risk.is_image_running:true @resource_type:image @finding_type:(host_and_container_vulnerability) @git.repository_id:\"github.com/acme/api\" (@code_location.filename:\"Dockerfile\" OR (-@code_location.filename:* @container_image.repository:\"Dockerfile\")) @remediation.container_image.latest_major.name:\"alpine\"",
+                              "total": 40
+                            },
+                            "grouping_definition_id": "cloudvm.image_update",
+                            "image_update": {
+                              "action": "alpine",
+                              "advisory_count": 25,
+                              "exploitable_cve_count": 2,
+                              "file_count": 1,
+                              "grouping_location": "Dockerfile",
+                              "location_is_filename": true,
+                              "remediation_kind": "image_update",
+                              "repository_id": "github.com/acme/api",
+                              "target_version": "3.20.3"
+                            },
+                            "owners": {
+                              "codeowners": {
+                                "items": [
+                                  "@acme/platform"
+                                ],
+                                "total": 1
+                              },
+                              "teams": {
+                                "items": [
+                                  "platform"
+                                ],
+                                "total": 1
+                              }
+                            },
+                            "status": "triage",
+                            "title": "Upgrade alpine to 3.20.3"
+                          },
+                          "id": "cloudvm.image_update:eyJhY3Rpb24iOiJhbHBpbmUiLCJncm91cGluZ19sb2NhdGlvbiI6IkRvY2tlcmZpbGUiLCJyZW1lZGlhdGlvbl9raW5kIjoiaW1hZ2VfdXBkYXRlIiwicmVwb3NpdG9yeV9pZCI6ImdpdGh1Yi5jb20vYWNtZS9hcGkifQ",
+                          "relationships": {
+                            "case": {
+                              "data": null
+                            }
+                          },
+                          "type": "remediation_groups"
+                        }
+                      ],
+                      "meta": {
+                        "page": {
+                          "number": 1,
+                          "size": 50,
+                          "total_filtered_count": 134
+                        }
+                      }
+                    }
+                  },
                   "default": {
                     "summary": "A library vulnerability group with a case, with include=case",
                     "value": {
                       "data": [
                         {
                           "attributes": {
+                            "assignee_id": "6a1f0c3e-8b2d-4e5f-9a7c-1d2e3f4a5b6c",
                             "findings": {
                               "by_severity": {
                                 "critical": 2,
@@ -367361,6 +368611,7 @@
                                 "none": 0,
                                 "unknown": 0
                               },
+                              "query": "@package.dependency_type:direct @remediation.is_available:true @advisory.type:component_with_known_vulnerability -@git.is_default_branch:false @status:open @git.repository_id:* @remediation.recommended.name:* @package.declaration.block.filename:* @finding_type:(library_vulnerability) @git.repository_id:\"github.com/acme/api\" @vulnerability.stack.ecosystem:\"npm\" @remediation.recommended.name:\"lodash\"",
                               "total": 12
                             },
                             "grouping_definition_id": "sca.package_update",
@@ -367388,6 +368639,7 @@
                               "repository_id": "github.com/acme/api",
                               "target_version": "4.17.21"
                             },
+                            "status": "in_progress",
                             "title": "Update lodash to 4.17.21 in github.com/acme/api"
                           },
                           "id": "sca.package_update:eyJlY29zeXN0ZW0iOiJucG0iLCJyZWNvbW1lbmRlZF9uYW1lIjoibG9kYXNoIiwicmVwb3NpdG9yeV9pZCI6ImdpdGh1Yi5jb20vYWNtZS9hcGkifQ",
@@ -368095,7 +369347,14 @@
             "description": "OK"
           },
           "400": {
-            "$ref": "#/components/responses/BadRequestResponse"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "403": {
             "$ref": "#/components/responses/NotAuthorizedResponse"
@@ -368212,13 +369471,27 @@
             "description": "OK"
           },
           "400": {
-            "$ref": "#/components/responses/BadRequestResponse"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "403": {
             "$ref": "#/components/responses/NotAuthorizedResponse"
           },
           "404": {
-            "$ref": "#/components/responses/NotFoundResponse"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequestsResponse"
@@ -368299,7 +369572,14 @@
             "description": "Created"
           },
           "400": {
-            "$ref": "#/components/responses/BadRequestResponse"
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
           },
           "403": {
             "$ref": "#/components/responses/NotAuthorizedResponse"
@@ -395760,7 +397040,7 @@
     },
     "/api/v2/synthetics/tests/browser/{public_id}/results": {
       "get": {
-        "description": "Get the latest result summaries for a Synthetic browser test.\nFor browser tests, `ListSyntheticsTestLatestResults` returns the same summaries.\nTo filter tests across your organization by monitor status, state, or tags, use\nthe Search Synthetic tests with filters endpoint.",
+        "description": "Get the latest result summaries for a Synthetic browser test.\nFor browser tests, `ListSyntheticsTestLatestResults` returns the same summaries.\n\nThe response includes up to 150 of the most recent matching result summaries. If it contains 150 summaries,\nmore runs may match even when you specify `from_ts` and `to_ts`. This endpoint doesn't support pagination.\nTo retrieve all matching summaries, query smaller, non-overlapping time windows.\n\nTo filter tests across your organization by monitor status, state, or tags, use\nthe Search Synthetic tests with filters endpoint.",
         "operationId": "ListSyntheticsBrowserTestLatestResults",
         "parameters": [
           {
@@ -397277,7 +398557,7 @@
     },
     "/api/v2/synthetics/tests/{public_id}/results": {
       "get": {
-        "description": "Get the latest run summaries for a Synthetic test, including API and browser tests.\nIf you know the test public ID and result ID, fetch that run directly with `GetSyntheticsTestResult`.\n\nTo find a failed run without a result ID, use `status=failed` with bounded `from_ts` and `to_ts` values\nin Unix milliseconds. For an unresolved alert, treat nearby failures as candidates only.\nPass the selected summary's `id` as `result_id` to `GetSyntheticsTestResult`.\nTo filter tests across your organization by monitor status, state, or tags, use\nthe Search Synthetic tests with filters endpoint.",
+        "description": "Get the latest run summaries for a Synthetic test, including API and browser tests.\nIf you know the test public ID and result ID, fetch that run directly with `GetSyntheticsTestResult`.\n\nThe response includes up to 150 of the most recent matching result summaries. If it contains 150 summaries,\nmore runs may match even when you specify `from_ts` and `to_ts`. This endpoint doesn't support pagination.\nTo retrieve all matching summaries, query smaller, non-overlapping time windows.\n\nTo find a failed run without a result ID, use `status=failed` with bounded `from_ts` and `to_ts` values\nin Unix milliseconds. For an unresolved alert, treat nearby failures as candidates only.\nPass the selected summary's `id` as `result_id` to `GetSyntheticsTestResult`.\nTo filter tests across your organization by monitor status, state, or tags, use\nthe Search Synthetic tests with filters endpoint.",
         "operationId": "ListSyntheticsTestLatestResults",
         "parameters": [
           {
@@ -412848,7 +414128,7 @@
       "name": "Logs"
     },
     {
-      "description": "Archive Search queries logs directly from long-term storage archives without prior\nrehydration and charges only for the data scanned.\n\nA search runs in one of two modes. By default, it scans the archive and retains up to\n100,000 matching logs for 24 hours on a dedicated results page. Include a `rehydration`\nobject to run a Search & Rehydration instead, which retains the matches for a longer\ncustom retention period and makes them available beyond Log Explorer, such as in Dashboards and Notebooks.\n\nA search requires the `logs_write_historical_view` or `logs_write_archive_search`\npermission. Rehydration requires `logs_write_historical_view`.",
+      "description": "Archive Search queries logs directly from long-term storage archives without prior\nrehydration and charges only for the data scanned.\n\nA search runs in one of two modes. By default, it scans the archive and retains up to\n100,000 matching logs for 24 hours on a dedicated results page. Include a `rehydration`\nobject to run a Search & Rehydration instead, which retains the matches for a longer\ncustom retention period and makes them available beyond Log Explorer, such as in Dashboards and Notebooks.\n\nA search requires the `logs_write_historical_view` or `logs_write_archive_search`\npermission. Rehydration requires `logs_write_historical_view`.\n\nThe public API does not provide a scan-size estimate before creating an Archive Search.\nAfter the search completes, use the [Get an Archive Search][1]\nendpoint to retrieve the final `bytes_scanned` and `events_scanned` totals, which report the actual data scanned.\n\n[1]: https://docs.datadoghq.com/api/latest/logs-archive-searches/get-an-archive-search/",
       "externalDocs": {
         "description": "Find out more at",
         "url": "https://docs.datadoghq.com/logs/explorer/archive_search/"
