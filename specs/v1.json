@@ -39,7 +39,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/APIErrorResponse"
+              "$ref": "#/components/schemas/JSONAPIErrorResponse"
             }
           }
         },
@@ -5599,14 +5599,18 @@
         "description": "The GCP monitored resource type. Only a subset of resource types are supported.",
         "enum": [
           "cloud_function",
+          "cloud_run_job",
           "cloud_run_revision",
+          "cloud_run_worker_pool",
           "gce_instance"
         ],
         "example": "gce_instance",
         "type": "string",
         "x-enum-varnames": [
           "CLOUD_FUNCTION",
+          "CLOUD_RUN_JOB",
           "CLOUD_RUN_REVISION",
+          "CLOUD_RUN_WORKER_POOL",
           "GCE_INSTANCE"
         ]
       },
@@ -8585,6 +8589,77 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "JSONAPIErrorItem": {
+        "description": "API error response body.",
+        "properties": {
+          "code": {
+            "description": "An application-specific error code.",
+            "example": "invalid_request",
+            "type": "string"
+          },
+          "detail": {
+            "description": "A human-readable explanation specific to this occurrence of the error.",
+            "example": "Missing required attribute in body",
+            "type": "string"
+          },
+          "meta": {
+            "additionalProperties": {},
+            "description": "Non-standard meta-information about the error.",
+            "type": "object"
+          },
+          "source": {
+            "$ref": "#/components/schemas/JSONAPIErrorItemSource"
+          },
+          "status": {
+            "description": "Status code of the response.",
+            "example": "400",
+            "type": "string"
+          },
+          "title": {
+            "description": "Short human-readable summary of the error.",
+            "example": "Bad Request",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "JSONAPIErrorItemSource": {
+        "description": "References to the source of the error.",
+        "properties": {
+          "header": {
+            "description": "A string indicating the name of a single request header which caused the error.",
+            "example": "Authorization",
+            "type": "string"
+          },
+          "parameter": {
+            "description": "A string indicating which URI query parameter caused the error.",
+            "example": "limit",
+            "type": "string"
+          },
+          "pointer": {
+            "description": "A JSON pointer to the value in the request document that caused the error.",
+            "example": "/data/attributes/title",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "JSONAPIErrorResponse": {
+        "description": "API error response.",
+        "properties": {
+          "errors": {
+            "description": "A list of errors.",
+            "items": {
+              "$ref": "#/components/schemas/JSONAPIErrorItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "errors"
+        ],
         "type": "object"
       },
       "JourneyMapConversionType": {
@@ -25547,17 +25622,19 @@
         "type": "object"
       },
       "SyntheticsBatchStatus": {
-        "description": "Determines whether the batch has passed, failed, or is in progress.",
+        "description": "Status of a CI batch or an individual run. A batch status is `in_progress`,\n`passed`, or `failed`. An individual run status can also be `skipped`.",
         "enum": [
           "passed",
           "skipped",
-          "failed"
+          "failed",
+          "in_progress"
         ],
         "type": "string",
         "x-enum-varnames": [
           "PASSED",
           "SKIPPED",
-          "FAILED"
+          "FAILED",
+          "IN_PROGRESS"
         ]
       },
       "SyntheticsBrowserError": {
@@ -29080,7 +29157,7 @@
         "description": "Object containing information about the tests triggered.",
         "properties": {
           "batch_id": {
-            "description": "The public ID of the batch triggered.",
+            "description": "The CI batch ID, or `null` if no CI batch was created.",
             "nullable": true,
             "type": "string"
           },
@@ -41066,7 +41143,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -41161,7 +41238,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -51461,7 +51538,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -51566,7 +51643,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -55176,7 +55253,7 @@
     },
     "/api/v1/synthetics/ci/batch/{batch_id}": {
       "get": {
-        "description": "Get a batch's updated details.",
+        "description": "Get the status and individual results of a CI batch. Use the `batch_id`\nreturned by the Trigger tests from CI/CD pipelines endpoint.\n\nPoll while `data.status` is `in_progress`. The batch has finished when\n`data.status` is `passed` or `failed`. Read `data.results` for individual\nrun statuses.",
         "operationId": "GetSyntheticsCIBatch",
         "parameters": [
           {
@@ -55786,7 +55863,7 @@
     },
     "/api/v1/synthetics/tests/api": {
       "post": {
-        "description": "Create a Synthetic API test.",
+        "description": "Create a Synthetic API test. Set `status` to `paused` to create the test\nwithout enabling scheduled runs. If you omit `status`, it defaults to\n`live`. To verify a paused test, use the Trigger Synthetic tests endpoint\nbefore enabling scheduled runs.",
         "operationId": "CreateSyntheticsAPITest",
         "requestBody": {
           "content": {
@@ -56199,7 +56276,7 @@
         }
       },
       "put": {
-        "description": "Edit the configuration of a Synthetic API test.",
+        "description": "Update the configuration of a saved Synthetic API test. To change\nspecific fields, use the Patch a Synthetic test endpoint.",
         "operationId": "UpdateAPITest",
         "parameters": [
           {
@@ -56356,7 +56433,7 @@
     },
     "/api/v1/synthetics/tests/browser": {
       "post": {
-        "description": "Create a Synthetic browser test.",
+        "description": "Create a Synthetic browser test. Set `status` to `paused` to create the\ntest without enabling scheduled runs. If you omit `status`, it defaults\nto `live`. To verify a paused test, use the Trigger Synthetic tests endpoint\nbefore enabling scheduled runs.",
         "operationId": "CreateSyntheticsBrowserTest",
         "requestBody": {
           "content": {
@@ -56610,7 +56687,7 @@
         }
       },
       "put": {
-        "description": "Edit the configuration of a Synthetic browser test.",
+        "description": "Update the configuration of a saved Synthetic browser test. To change\nspecific fields, use the Patch a Synthetic test endpoint.",
         "operationId": "UpdateBrowserTest",
         "parameters": [
           {
@@ -57625,7 +57702,7 @@
     },
     "/api/v1/synthetics/tests/trigger": {
       "post": {
-        "description": "Trigger a set of Synthetic tests.",
+        "description": "Trigger on-demand runs for one or more saved Synthetic tests by public ID.\nWithout overrides, each test runs with its saved configuration.\nTo trigger runs from CI, use the Trigger tests from CI/CD pipelines endpoint.\n\nThe response returns run IDs in `results[].result_id`. A test can return\nmore than one run ID. Use the Poll for test results endpoint to check\nwhether each run passed or failed.",
         "operationId": "TriggerTests",
         "requestBody": {
           "content": {
@@ -57656,7 +57733,7 @@
                 "examples": {
                   "default": {
                     "value": {
-                      "batch_id": "abc-123",
+                      "batch_id": null,
                       "results": [
                         {
                           "location": 1,
@@ -57717,7 +57794,7 @@
     },
     "/api/v1/synthetics/tests/trigger/ci": {
       "post": {
-        "description": "Trigger a set of Synthetic tests for continuous integration.",
+        "description": "Trigger Synthetic tests from a CI/CD pipeline. For on-demand runs outside\nCI/CD, use the Trigger Synthetic tests endpoint.\n\nPass the run IDs in `results[].result_id` to the Poll for test results\nendpoint to check whether each run passed or failed.",
         "operationId": "TriggerCITests",
         "requestBody": {
           "content": {
@@ -58008,7 +58085,7 @@
         }
       },
       "patch": {
-        "description": "Patch the configuration of a Synthetic test with partial data.",
+        "description": "Apply JSON Patch operations to specific fields of a saved Synthetic test.\nBefore editing an assertion or step by array index, retrieve the current\ntest configuration to identify the entry you want to change.",
         "operationId": "PatchTest",
         "parameters": [
           {
@@ -58026,13 +58103,21 @@
             "application/json": {
               "examples": {
                 "default": {
+                  "summary": "Rename a test",
                   "value": {
                     "data": [
                       {
                         "op": "replace",
                         "path": "/name",
                         "value": "New test name"
-                      },
+                      }
+                    ]
+                  }
+                },
+                "remove-assertion": {
+                  "summary": "Remove the first assertion",
+                  "value": {
+                    "data": [
                       {
                         "op": "remove",
                         "path": "/config/assertions/0"
@@ -58354,7 +58439,7 @@
     },
     "/api/v1/synthetics/tests/{public_id}/status": {
       "put": {
-        "description": "Pause or start a Synthetic test by changing the status.",
+        "description": "Change whether a saved Synthetic test runs on a schedule. Set `new_status`\nto `live` to enable scheduled runs or `paused` to stop them. To start an\non-demand run without changing the schedule, use the Trigger Synthetic\ntests endpoint.",
         "operationId": "UpdateTestPauseStatus",
         "parameters": [
           {
@@ -59403,7 +59488,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -59509,7 +59594,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -59616,7 +59701,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -59724,7 +59809,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -59833,7 +59918,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -59943,7 +60028,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -60050,7 +60135,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -60157,7 +60242,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -60264,7 +60349,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -60375,7 +60460,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -60515,7 +60600,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -60621,7 +60706,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -60727,7 +60812,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -60833,7 +60918,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -60939,7 +61024,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -61047,7 +61132,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -61155,7 +61240,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -61275,7 +61360,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -61435,7 +61520,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -61541,7 +61626,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -61647,7 +61732,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -61753,7 +61838,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -61860,7 +61945,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -61967,7 +62052,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -62083,7 +62168,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -62190,7 +62275,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -62296,7 +62381,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -62424,7 +62509,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -62530,7 +62615,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -62636,7 +62721,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -62742,7 +62827,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -62850,7 +62935,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
@@ -62993,7 +63078,7 @@
             "content": {
               "application/json;datetime-format=rfc3339": {
                 "schema": {
-                  "$ref": "#/components/schemas/APIErrorResponse"
+                  "$ref": "#/components/schemas/JSONAPIErrorResponse"
                 }
               }
             },
