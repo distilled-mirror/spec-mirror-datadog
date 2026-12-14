@@ -2688,6 +2688,7 @@
         "required": true,
         "schema": {
           "example": "cd73a516-a481-4af5-8352-9b577465c77b",
+          "format": "uuid",
           "type": "string"
         }
       },
@@ -14218,6 +14219,12 @@
           "release_date": {
             "description": "Model release date.",
             "pattern": "^\\d{4}-\\d{2}(-\\d{2})?$",
+            "type": "string"
+          },
+          "retirement_date": {
+            "description": "Day, in UTC, the serving provider says it stops serving the model. Present only when the provider's own API publishes one.",
+            "example": "2027-03-31",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "type": "string"
           },
           "source": {
@@ -37136,6 +37143,39 @@
           "IMAGE"
         ]
       },
+      "CloudConfigurationComplianceFramework": {
+        "additionalProperties": {},
+        "description": "Compliance framework requirement that a `cloud_configuration` rule maps to.",
+        "properties": {
+          "control": {
+            "description": "Control of the compliance framework requirement.",
+            "type": "string"
+          },
+          "framework": {
+            "description": "Identifier of the compliance framework.",
+            "example": "cis-aws",
+            "type": "string"
+          },
+          "is_default": {
+            "description": "Whether the mapping comes from the default rule rather than from a custom framework.",
+            "type": "boolean"
+          },
+          "message": {
+            "description": "Message describing how the rule maps to the compliance framework requirement.",
+            "type": "string"
+          },
+          "requirement": {
+            "description": "Requirement of the compliance framework.",
+            "type": "string"
+          },
+          "version": {
+            "description": "Version of the compliance framework.",
+            "example": "1.5.0",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "CloudConfigurationComplianceRuleOptions": {
         "additionalProperties": {},
         "description": "Options for cloud_configuration rules.\nFields `resourceType` and `regoRule` are mandatory when managing custom `cloud_configuration` rules.",
@@ -37143,6 +37183,13 @@
           "complexRule": {
             "description": "Whether the rule is a complex one.\nMust be set to true if `regoRule.resourceTypes` contains more than one item. Defaults to false.",
             "type": "boolean"
+          },
+          "complianceFrameworks": {
+            "description": "Compliance framework requirements the rule maps to.",
+            "items": {
+              "$ref": "#/components/schemas/CloudConfigurationComplianceFramework"
+            },
+            "type": "array"
           },
           "regoRule": {
             "$ref": "#/components/schemas/CloudConfigurationRegoRule"
@@ -38350,14 +38397,6 @@
             "example": ">=7.62",
             "type": "string"
           },
-          "blocking": {
-            "description": "The blocking policies that the rule belongs to",
-            "items": {
-              "description": "The ID of a blocking policy that this rule belongs to.",
-              "type": "string"
-            },
-            "type": "array"
-          },
           "category": {
             "description": "The category of the Agent rule",
             "example": "Process Activity",
@@ -38488,14 +38527,6 @@
           "agent_version": {
             "description": "Constrain the rule to specific versions of the Datadog Agent.",
             "type": "string"
-          },
-          "blocking": {
-            "description": "The blocking policies that the rule belongs to.",
-            "items": {
-              "description": "The ID of a blocking policy that this rule belongs to.",
-              "type": "string"
-            },
-            "type": "array"
           },
           "description": {
             "description": "The description of the Agent rule.",
@@ -38685,14 +38716,6 @@
           "agent_version": {
             "description": "Constrain the rule to specific versions of the Datadog Agent",
             "type": "string"
-          },
-          "blocking": {
-            "description": "The blocking policies that the rule belongs to",
-            "items": {
-              "description": "The ID of a blocking policy that this rule belongs to.",
-              "type": "string"
-            },
-            "type": "array"
           },
           "description": {
             "description": "The description of the Agent rule",
@@ -166452,6 +166475,7 @@
             "items": {
               "$ref": "#/components/schemas/RUMGroupBy"
             },
+            "maxItems": 10,
             "type": "array"
           },
           "options": {
@@ -168401,7 +168425,7 @@
           },
           "limit": {
             "default": 10,
-            "description": "The maximum buckets to return for this group-by.",
+            "description": "The maximum buckets to return for this group-by.\nThe product of all group-by limits (the bucket count for a histogram; a `limit` of 0 or less counts as 10,000) must not exceed 10,000 by default.\nWith a `timeseries` compute, that product times the number of time buckets must also not exceed 400,000 by default.",
             "format": "int64",
             "type": "integer"
           },
@@ -171342,6 +171366,7 @@
           "id": {
             "description": "The identifier of the scope the retention quota configuration applies to.",
             "example": "cd73a516-a481-4af5-8352-9b577465c77b",
+            "format": "uuid",
             "type": "string"
           },
           "type": {
@@ -171403,6 +171428,7 @@
           "id": {
             "description": "The identifier of the scope the retention quota configuration applies to.\nMust match `scope_id` in the path.",
             "example": "cd73a516-a481-4af5-8352-9b577465c77b",
+            "format": "uuid",
             "type": "string"
           },
           "type": {
@@ -192650,6 +192676,17 @@
           "newValueOptions": {
             "$ref": "#/components/schemas/SecurityMonitoringRuleNewValueOptions"
           },
+          "relatedSignalsFields": {
+            "description": "Fields that Datadog uses to find signals related to the signals the rule generated.",
+            "example": [
+              "@usr.id"
+            ],
+            "items": {
+              "description": "Field.",
+              "type": "string"
+            },
+            "type": "array"
+          },
           "sequenceDetectionOptions": {
             "$ref": "#/components/schemas/SecurityMonitoringRuleSequenceDetectionOptions"
           },
@@ -194009,6 +194046,17 @@
             "description": "Custom/Overridden name of the rule (used in case of Default rule update).",
             "type": "string"
           },
+          "defaultTags": {
+            "description": "Default tags for default rules, also included in `tags`.",
+            "example": [
+              "security:attacks"
+            ],
+            "items": {
+              "description": "Default Tag.",
+              "type": "string"
+            },
+            "type": "array"
+          },
           "deprecationDate": {
             "description": "When the rule will be deprecated, timestamp in milliseconds.",
             "format": "int64",
@@ -194075,6 +194123,11 @@
             "format": "int64",
             "type": "integer"
           },
+          "updatedAt": {
+            "description": "The date the rule was last updated, in milliseconds.",
+            "format": "int64",
+            "type": "integer"
+          },
           "version": {
             "description": "The version of the rule.",
             "format": "int64",
@@ -194123,6 +194176,11 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "hasOptionalGroupByFields": {
+            "description": "When `false`, the rule ignores events without a group-by value. When `true`, the rule processes events with missing group-by fields and replaces the missing values with `N/A`.",
+            "example": false,
+            "type": "boolean"
           },
           "metrics": {
             "description": "Group of target fields to aggregate over.",
@@ -195188,13 +195246,29 @@
             "description": "Custom/Overridden name of the rule (used in case of Default rule update).",
             "type": "string"
           },
+          "defaultRuleId": {
+            "description": "ID of the default rule this rule is based on.",
+            "example": "d3f-ru1-e1d",
+            "type": "string"
+          },
           "defaultTags": {
-            "description": "Default Tags for default rules (included in tags)",
+            "description": "Default tags for default rules, also included in `tags`.",
             "example": [
               "security:attacks"
             ],
             "items": {
               "description": "Default Tag.",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "dependencies": {
+            "description": "Features or event types the rule depends on to generate signals.",
+            "example": [
+              "business_logic.users.signup"
+            ],
+            "items": {
+              "description": "Dependency.",
               "type": "string"
             },
             "type": "array"
@@ -195210,6 +195284,11 @@
               "$ref": "#/components/schemas/SecurityMonitoringFilter"
             },
             "type": "array"
+          },
+          "findingType": {
+            "description": "Type of finding that the rule generated.",
+            "example": "misconfiguration",
+            "type": "string"
           },
           "groupSignalsBy": {
             "description": "Additional grouping to perform on top of the existing groups in the query section. Must be a subset of the existing groups.",
@@ -195229,6 +195308,10 @@
           "id": {
             "description": "The ID of the rule.",
             "type": "string"
+          },
+          "isBitsSecurityAnalystEnabled": {
+            "description": "Whether Bits AI Security Analyst investigates the signals that the rule generated.",
+            "type": "boolean"
           },
           "isDefault": {
             "description": "Whether the rule is included by default.",
@@ -360941,7 +361024,7 @@
         }
       },
       "post": {
-        "description": "Create a new Workload Protection agent rule with the given parameters.\n\nThe `expression` attribute is written in the Security Agent Expression Language (SECL),\nfor example `exec.file.name == \"sh\"`. See [Agent expressions](https://docs.datadoghq.com/security/workload_protection/agent_expressions/)\nfor the syntax and the list of available event types and fields.\n\nIf `policy_id` is not set, the rule is added to the `CWS_CUSTOM-canary` policy. This policy is created if it does not exist yet.\nTo add the rule to another policy, set `policy_id` to the ID of that policy, as returned by `ListCSMThreatsAgentPolicies`.\n\nThis endpoint does not accept `kill` or `network_filter` actions, or `blocking` policies. A request that contains them returns a `400` error.",
+        "description": "Create a new Workload Protection agent rule with the given parameters.\n\nThe `expression` attribute is written in the Security Agent Expression Language (SECL),\nfor example `exec.file.name == \"sh\"`. See [Agent expressions](https://docs.datadoghq.com/security/workload_protection/agent_expressions/)\nfor the syntax and the list of available event types and fields.\n\nIf `policy_id` is not set, the rule is added to the `CWS_CUSTOM-canary` policy. This policy is created if it does not exist yet.\nTo add the rule to another policy, set `policy_id` to the ID of that policy, as returned by `ListCSMThreatsAgentPolicies`.\n\nTo add `kill` or `network_filter` actions, you need the `security_monitoring_cws_agent_rules_actions` permission.\nWithout it, a request that contains these actions returns a `403` error, even if the actions are disabled.",
         "operationId": "CreateCSMThreatsAgentRule",
         "requestBody": {
           "content": {
@@ -361170,7 +361253,7 @@
         }
       },
       "patch": {
-        "description": "Update a specific Workload Protection Agent rule.\nReturns the agent rule object when the request is successful.\n\nThe `expression` attribute is written in the Security Agent Expression Language (SECL).\nSee [Agent expressions](https://docs.datadoghq.com/security/workload_protection/agent_expressions/) for the syntax.\n\nThis endpoint does not accept `kill` or `network_filter` actions, or `blocking` policies. A request that contains them returns a `400` error.",
+        "description": "Update a specific Workload Protection Agent rule.\nReturns the agent rule object when the request is successful.\n\nThe `expression` attribute is written in the Security Agent Expression Language (SECL).\nSee [Agent expressions](https://docs.datadoghq.com/security/workload_protection/agent_expressions/) for the syntax.\n\nTo add `kill` or `network_filter` actions, you need the `security_monitoring_cws_agent_rules_actions` permission.\nWithout it, a request that contains these actions returns a `403` error, even if the actions are disabled.",
         "operationId": "UpdateCSMThreatsAgentRule",
         "parameters": [
           {
@@ -368372,7 +368455,7 @@
                 }
               }
             },
-            "description": "Not Found"
+            "description": "Not Found\n\nNo retention quota configuration exists for this scope. The scope ID is not checked, so an unknown application ID also returns this response."
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequestsResponse"
