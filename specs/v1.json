@@ -13109,6 +13109,12 @@
           },
           "model_bounds_override": {
             "$ref": "#/components/schemas/MonitorFormulaAndFunctionDataQualityModelBoundsOverride"
+          },
+          "model_instructions": {
+            "description": "Monitor-specific context and instructions that tell the anomaly alert judge which\npatterns or conditions should not trigger alerts. Values longer than\n2,000 bytes are truncated on a UTF-8 character boundary.",
+            "example": "Ignore expected weekend volume drops.",
+            "maxLength": 2000,
+            "type": "string"
           }
         },
         "type": "object"
@@ -53810,7 +53816,7 @@
     },
     "/api/v1/synthetics/tests": {
       "get": {
-        "description": "Get the list of all Synthetic tests. To use query filters or get monitor-health metadata, use\nthe Search Synthetic tests with filters endpoint.",
+        "description": "Get the list of all Synthetic tests. Set `page_size` and `page_number` to request a bounded page.\nTo filter tests or retrieve monitor status, use the Search Synthetic tests with filters endpoint.\n`total` counts matches before pagination and per-test access filtering. The length of `tests` is the\nnumber of entries returned on the requested page. Access filtering can leave a page short or empty even\nwhen later pages contain tests.",
         "operationId": "ListTests",
         "parameters": [
           {
@@ -55762,11 +55768,11 @@
     },
     "/api/v1/synthetics/tests/search": {
       "get": {
-        "description": "Search for Synthetic tests that match the `text` query. The response includes monitor health, facet counts,\nand pagination metadata. `total` can report 10,000 even when more tests match.\nDo not treat that value as an exact total. Access restrictions can return fewer tests than `count`, or none.\nIncrease `start` by `count` for each page.\nIn TypeScript, response-level `total` and `facets`, and test-level `monitor_status`\n(known values: `OK`, `Alert`, `No Data`), are available through `additionalProperties`.",
+        "description": "Search for Synthetic tests that match the `text` query. The response includes monitor health, facet counts,\nand pagination metadata. `total` is calculated before access filtering and is capped at 10,000.\nTo page through results, increase `start` by `count` for each request, even when a page is empty, until\n`start` reaches `total`. When `total` is 10,000, more tests might match than `total` reports. Results can\nchange between requests.\nIn TypeScript, response-level `total` and `facets`, and test-level `monitor_status`\n(known values: `OK`, `Alert`, `No Data`), are available through `additionalProperties`.",
         "operationId": "SearchTests",
         "parameters": [
           {
-            "description": "Search query. Space-separated terms are combined with AND.\n- `status:Alert` or `status:OK`: monitor health.\n- `state:live` or `state:paused`: whether a test runs.\n- `type:api`, `type:browser`, or `type:mobile`: test type.\n- `team:<name>`, `<key>:<value>`, or `tag:<key>:<value>`: tags, for example `team:dashboards env:prod`.\n- `test_criticality:(high OR very_high)`: tests with high or very high criticality.\n- Free text, for example `checkout`: test names.\n\n`status:Alert state:live` matches running tests with alerting monitors. Paused tests can remain alerting.",
+            "description": "Search query. Space-separated terms are combined with AND.\n- `status:Alert` or `status:OK`: monitor health.\n- `state:live` or `state:paused`: whether a test runs.\n- `type:api`, `type:browser`, or `type:mobile`: test type.\n- `team:<name>`, `<key>:<value>`, or `tag:<key>:<value>`: tags, for example `team:dashboards env:prod`.\n- `test_criticality:(high OR very_high)`: tests with high or very high criticality.\n- `domain:<hostname>`, for example `domain:example.com`: test domain.\n- Free text, for example `checkout`: test names.\n\n`status:Alert state:live` matches running tests with alerting monitors. Paused tests can remain alerting.",
             "example": "status:Alert state:live",
             "in": "query",
             "name": "text",
