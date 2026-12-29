@@ -24953,7 +24953,7 @@
               ""
             ],
             "items": {
-              "description": "A cloud provider name.",
+              "description": "A cost provider name. Valid values are `aws`, `azure`, `gcp`, `Oracle`, and the name of any [supported SaaS provider](https://docs.datadoghq.com/cloud_cost_management/setup/saas_costs/), such as `Snowflake`. Grok Build costs use `Cursor`, ChatGPT Enterprise costs use `OpenAI`, and GitHub costs use `GitHub Costs`. Values are case-sensitive.",
               "type": "string"
             },
             "type": "array"
@@ -25615,7 +25615,7 @@
               ""
             ],
             "items": {
-              "description": "A cloud provider name.",
+              "description": "A cost provider name. Valid values are `aws`, `azure`, `gcp`, `Oracle`, and the name of any [supported SaaS provider](https://docs.datadoghq.com/cloud_cost_management/setup/saas_costs/), such as `Snowflake`. Grok Build costs use `Cursor`, ChatGPT Enterprise costs use `OpenAI`, and GitHub costs use `GitHub Costs`. Values are case-sensitive.",
               "type": "string"
             },
             "type": "array"
